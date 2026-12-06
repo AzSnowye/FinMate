@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle Card Peeking Out of Wallet -->
+    <group
+        android:pivotX="54"
+        android:pivotY="42"
+        android:rotation="-7">
+        <path
+            android:fillColor="#FFA7F3D0"
+            android:pathData="M36,28 L70,28 A5,5 0 0,1 75,33 L75,46 L31,46 L31,33 A5,5 0 0,1 36,28 Z" />
+        <path
+            android:fillColor="#FF6EE7B7"
+            android:pathData="M35,34 L63,34 A1.5,1.5 0 0,1 63,37 L35,37 A1.5,1.5 0 0,1 35,34 Z" />
+    </group>
+
+    <!-- Main Wallet Body -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M35,38 L72,38 A8,8 0 0,1 80,46 L80,70 A8,8 0 0,1 72,78 L35,78 A8,8 0 0,1 27,70 L27,46 A8,8 0 0,1 35,38 Z" />
+
+    <!-- Rising Financial Chart Bars on Wallet -->
+    <path
+        android:fillColor="#FF10B981"
+        android:pathData="M36,61 A2,2 0 0,1 40,61 L40,68 A2,2 0 0,1 36,68 Z" />
+    <path
+        android:fillColor="#FF059669"
+        android:pathData="M43,55 A2,2 0 0,1 47,55 L47,68 A2,2 0 0,1 43,68 Z" />
+    <path
+        android:fillColor="#FF06B6D4"
+        android:pathData="M50,48 A2,2 0 0,1 54,48 L54,68 A2,2 0 0,1 50,68 Z" />
+
+    <!-- Wallet Clasp Tab -->
+    <path
+        android:fillColor="#FF047857"
+        android:pathData="M68,51 L80,51 A3,3 0 0,1 83,54 L83,62 A3,3 0 0,1 80,65 L68,65 A7,7 0 0,1 61,58 A7,7 0 0,1 68,51 Z" />
+
+    <!-- Gold Coin Button on Clasp -->
+    <path
+        android:fillColor="#FFFBBF24"
+        android:pathData="M68.5,58m-3.8,0a3.8,3.8 0,1 1,7.6 0a3.8,3.8 0,1 1,-7.6 0" />
+    <path
+        android:fillColor="#FFFEF3C7"
+        android:pathData="M67.5,57m-1.2,0a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0" />
+</vector>
