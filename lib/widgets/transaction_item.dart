@@ -21,26 +21,30 @@ class TransactionItem extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     Color amountColor;
+    Color badgeBg;
     String prefix;
     IconData iconData;
 
     if (transaction.type == 'income') {
       amountColor = AppColors.income;
+      badgeBg = AppColors.incomeLight;
       prefix = '+ ';
-      iconData = Icons.arrow_downward;
+      iconData = Icons.arrow_downward_rounded;
     } else if (transaction.type == 'expense') {
       amountColor = AppColors.expense;
+      badgeBg = AppColors.expenseLight;
       prefix = '- ';
-      iconData = Icons.arrow_upward;
+      iconData = Icons.arrow_upward_rounded;
     } else if (transaction.type == 'savings_deposit') {
-      amountColor = AppColors.savings;
+      amountColor = AppColors.primaryDark;
+      badgeBg = AppColors.primaryLight;
       prefix = '-> ';
-      iconData = Icons.savings;
+      iconData = Icons.savings_rounded;
     } else {
-      // savings_withdraw
       amountColor = AppColors.income;
+      badgeBg = AppColors.incomeLight;
       prefix = '<- ';
-      iconData = Icons.account_balance_wallet;
+      iconData = Icons.account_balance_wallet_rounded;
     }
 
     return Dismissible(
@@ -49,11 +53,12 @@ class TransactionItem extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 20),
+        margin: const EdgeInsets.symmetric(vertical: 6),
         decoration: BoxDecoration(
-          color: AppColors.danger,
-          borderRadius: BorderRadius.circular(16),
+          color: AppColors.expense,
+          borderRadius: BorderRadius.circular(18),
         ),
-        child: const Icon(Icons.delete, color: Colors.white),
+        child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
       confirmDismiss: (direction) async {
         return await showDialog(
@@ -67,7 +72,7 @@ class TransactionItem extends StatelessWidget {
                 child: const Text('Batal'),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.expense),
                 onPressed: () => Navigator.of(ctx).pop(true),
                 child: const Text('Hapus', style: TextStyle(color: Colors.white)),
               ),
@@ -78,102 +83,114 @@ class TransactionItem extends StatelessWidget {
       onDismissed: (_) {
         if (onDelete != null) onDelete!();
       },
-      child: Card(
-        elevation: 0,
-        margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 0),
-        color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.lightCard,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isDark ? Colors.white.withOpacity(0.08) : AppColors.borderLight,
           ),
+          boxShadow: [
+            BoxShadow(
+              color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.04),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: amountColor.withOpacity(0.12),
-                    shape: BoxShape.circle,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: isDark ? amountColor.withOpacity(0.18) : badgeBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(iconData, color: amountColor, size: 20),
                   ),
-                  child: Icon(iconData, color: amountColor, size: 20),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        transaction.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          transaction.title,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: isDark ? Colors.white : AppColors.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: isDark ? Colors.white12 : Colors.grey.shade200,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                transaction.categoryName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isDark ? Colors.white70 : Colors.black54,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: isDark ? Colors.white12 : AppColors.primarySoft,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  transaction.categoryName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? Colors.white70 : AppColors.primaryDark,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            AppDateFormat.formatDayMonth(transaction.date),
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: isDark ? Colors.white54 : Colors.black45,
+                            const SizedBox(width: 8),
+                            Text(
+                              AppDateFormat.formatDayMonth(transaction.date),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: isDark ? Colors.white54 : AppColors.textSecondary,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '$prefix${CurrencyFormat.formatRupiah(transaction.amount)}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: amountColor,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        AppDateFormat.formatTime(transaction.date),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: isDark ? Colors.white54 : AppColors.textSecondary,
+                        ),
                       ),
                     ],
                   ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '$prefix${CurrencyFormat.formatRupiah(transaction.amount)}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        color: amountColor,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      AppDateFormat.formatTime(transaction.date),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: isDark ? Colors.white54 : Colors.black45,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

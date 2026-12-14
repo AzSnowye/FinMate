@@ -182,11 +182,14 @@ class _ManageCategoriesScreenState extends State<ManageCategoriesScreen> with Si
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kelola Kategori'),
+        title: const Text('Kelola Kategori', style: TextStyle(fontWeight: FontWeight.bold)),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: AppColors.primary,
-          labelColor: AppColors.primary,
+          indicatorWeight: 3,
+          labelColor: AppColors.primaryDark,
+          unselectedLabelColor: AppColors.textSecondary,
+          labelStyle: const TextStyle(fontWeight: FontWeight.bold),
           tabs: const [
             Tab(text: 'Pengeluaran'),
             Tab(text: 'Pemasukan'),

@@ -29,23 +29,24 @@ class EmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(22),
               decoration: BoxDecoration(
-                color: AppColors.primary.withOpacity(0.1),
+                color: isDark ? AppColors.primary.withOpacity(0.15) : AppColors.primaryLight,
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
-                size: 48,
-                color: AppColors.primary,
+                size: 46,
+                color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
               ),
             ),
             const SizedBox(height: 16),
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : AppColors.textPrimary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -54,7 +55,7 @@ class EmptyState extends StatelessWidget {
               message,
               style: TextStyle(
                 fontSize: 13,
-                color: isDark ? Colors.white60 : Colors.black54,
+                color: isDark ? Colors.white60 : AppColors.textSecondary,
               ),
               textAlign: TextAlign.center,
             ),
@@ -66,12 +67,12 @@ class EmptyState extends StatelessWidget {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 onPressed: onButtonPressed,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(buttonText!),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(buttonText!, style: const TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
           ],

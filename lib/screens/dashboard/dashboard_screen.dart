@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
-import '../../providers/settings_provider.dart';
 import '../../utils/constants.dart';
 import '../../utils/currency_format.dart';
 import '../../widgets/summary_card.dart';
@@ -21,13 +21,17 @@ class DashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Consumer2<FinanceProvider, SettingsProvider>(
-      builder: (context, finance, settings, child) {
+    return Consumer2<FinanceProvider, AuthProvider>(
+      builder: (context, finance, auth, child) {
         if (finance.isLoading) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          );
         }
 
-        final mainBalance = finance.getMainBalance(settings.initialBalance);
+        final userName = auth.currentUser?.name ?? 'Pengguna';
+        final initialBalance = auth.currentUser?.initialBalance ?? 0.0;
+        final mainBalance = finance.getMainBalance(initialBalance);
         final monthlyIncome = finance.getTotalIncome(thisMonthOnly: true);
         final monthlyExpense = finance.getTotalExpense(thisMonthOnly: true);
         final totalSavings = finance.getTotalSavingsAccumulated();
@@ -36,143 +40,195 @@ class DashboardScreen extends StatelessWidget {
         final expenseMap = finance.getExpenseByCategoryMap(currentMonthOnly: true);
         final dailyComparison = finance.getDailyComparisonData(days: 7);
 
-        return RefreshIndicator(
-          onRefresh: () async {
-            await finance.loadAllData();
-          },
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Header greeting
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        return Container(
+          decoration: BoxDecoration(
+            gradient: isDark ? null : AppColors.softGreenGradient,
+            color: isDark ? AppColors.darkBackground : null,
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: () async {
+                await finance.loadAllData();
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    // Header greeting
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Halo, ${settings.userName} 👋',
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: isDark ? AppColors.primary.withOpacity(0.2) : AppColors.primaryLight,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.primary.withOpacity(0.3),
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.person_rounded,
+                                  color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+                                  size: 22,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Halo, $userName 👋',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w800,
+                                        color: isDark ? Colors.white : AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Atur keuanganmu hari ini dengan rapi',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: isDark ? Colors.white60 : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Atur keuanganmu hari ini dengan rapi',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: isDark ? Colors.white60 : Colors.black54,
+                        Container(
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.darkCard : AppColors.lightCard,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isDark ? Colors.white12 : AppColors.borderLight,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.06),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: IconButton(
+                            icon: Icon(
+                              Icons.notifications_none_rounded,
+                              size: 21,
+                              color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+                            ),
+                            onPressed: () {
+                              onNavigateToTab(4);
+                            },
                           ),
                         ),
                       ],
                     ),
-                    IconButton(
-                      icon: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: isDark ? AppColors.darkCard : Colors.grey.shade100,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(Icons.notifications_none, size: 20),
-                      ),
-                      onPressed: () {
-                        onNavigateToTab(4); // navigate to profile / settings
+                    const SizedBox(height: 18),
+
+                    // Wallet / Main Summary Card
+                    SummaryCard(
+                      mainBalance: mainBalance,
+                      monthlyIncome: monthlyIncome,
+                      monthlyExpense: monthlyExpense,
+                      totalSavings: totalSavings,
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Quick Action Buttons
+                    QuickActionButton(
+                      onAddIncome: () {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => const AddEditTransactionDialog(initialType: 'income'),
+                        );
+                      },
+                      onAddExpense: () {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => const AddEditTransactionDialog(initialType: 'expense'),
+                        );
+                      },
+                      onAddSavings: () {
+                        showDialog(
+                          context: context,
+                          builder: (ctx) => const AddEditSavingsDialog(),
+                        );
                       },
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                    const SizedBox(height: 22),
 
-                // Main Summary Card
-                SummaryCard(
-                  mainBalance: mainBalance,
-                  monthlyIncome: monthlyIncome,
-                  monthlyExpense: monthlyExpense,
-                  totalSavings: totalSavings,
-                ),
-                const SizedBox(height: 20),
+                    // Charts Section
+                    _buildSectionHeader(context, 'Ringkasan Grafik Keuangan', () {
+                      onNavigateToTab(3);
+                    }, isDark),
+                    const SizedBox(height: 10),
 
-                // Quick Action Buttons
-                QuickActionButton(
-                  onAddIncome: () {
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => const AddEditTransactionDialog(initialType: 'income'),
-                    );
-                  },
-                  onAddExpense: () {
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => const AddEditTransactionDialog(initialType: 'expense'),
-                    );
-                  },
-                  onAddSavings: () {
-                    showDialog(
-                      context: context,
-                      builder: (ctx) => const AddEditSavingsDialog(),
-                    );
-                  },
-                ),
-                const SizedBox(height: 24),
+                    _buildChartsOverview(
+                      context,
+                      expenseMap: expenseMap,
+                      dailyComparison: dailyComparison,
+                      isDark: isDark,
+                    ),
+                    const SizedBox(height: 22),
 
-                // Charts Section (Income vs Expense & Pie Chart)
-                _buildSectionHeader('Ringkasan Grafik Keuangan', () {
-                  onNavigateToTab(3); // Navigate to Statistics Tab
-                }),
-                const SizedBox(height: 12),
+                    // Recent Transactions Header
+                    _buildSectionHeader(context, 'Transaksi Terbaru', () {
+                      onNavigateToTab(1);
+                    }, isDark),
+                    const SizedBox(height: 8),
 
-                _buildChartsOverview(
-                  context,
-                  expenseMap: expenseMap,
-                  dailyComparison: dailyComparison,
-                  isDark: isDark,
-                ),
-                const SizedBox(height: 24),
-
-                // Recent Transactions Header
-                _buildSectionHeader('Transaksi Terbaru', () {
-                  onNavigateToTab(1); // Navigate to Transactions Tab
-                }),
-                const SizedBox(height: 12),
-
-                if (recentTransactions.isEmpty)
-                  EmptyState(
-                    title: 'Belum Ada Transaksi',
-                    message: 'Mulai catat pemasukan dan pengeluaran harianmu sekarang.',
-                    buttonText: 'Tambah Transaksi',
-                    onButtonPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => const AddEditTransactionDialog(),
-                      );
-                    },
-                  )
-                else
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: recentTransactions.length,
-                    itemBuilder: (context, index) {
-                      final tx = recentTransactions[index];
-                      return TransactionItem(
-                        transaction: tx,
-                        onTap: () {
+                    if (recentTransactions.isEmpty)
+                      EmptyState(
+                        title: 'Belum Ada Transaksi',
+                        message: 'Mulai catat pemasukan dan pengeluaran harianmu sekarang.',
+                        buttonText: 'Tambah Transaksi',
+                        onButtonPressed: () {
                           showDialog(
                             context: context,
-                            builder: (ctx) => AddEditTransactionDialog(transaction: tx),
+                            builder: (ctx) => const AddEditTransactionDialog(),
                           );
                         },
-                        onDelete: () {
-                          finance.deleteTransaction(tx.id!);
+                      )
+                    else
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: recentTransactions.length,
+                        itemBuilder: (context, index) {
+                          final tx = recentTransactions[index];
+                          return TransactionItem(
+                            transaction: tx,
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => AddEditTransactionDialog(transaction: tx),
+                              );
+                            },
+                            onDelete: () {
+                              finance.deleteTransaction(tx.id!);
+                            },
+                          );
                         },
-                      );
-                    },
-                  ),
-              ],
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -180,30 +236,39 @@ class DashboardScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSectionHeader(String title, VoidCallback onViewAll) {
+  Widget _buildSectionHeader(BuildContext context, String title, VoidCallback onViewAll, bool isDark) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.bold,
+            fontWeight: FontWeight.w800,
+            color: isDark ? Colors.white : AppColors.textPrimary,
           ),
         ),
         TextButton(
           onPressed: onViewAll,
-          child: const Row(
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.primaryDark,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          ),
+          child: Row(
             children: [
               Text(
                 'Lihat Semua',
                 style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              Icon(Icons.chevron_right, size: 16, color: AppColors.primary),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 16,
+                color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+              ),
             ],
           ),
         ),
@@ -220,58 +285,83 @@ class DashboardScreen extends StatelessWidget {
     final double totalExpense = expenseMap.values.fold(0.0, (s, v) => s + v);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isDark ? Colors.white10 : Colors.black.withOpacity(0.05),
+          color: isDark ? Colors.white.withOpacity(0.08) : AppColors.borderLight,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.pie_chart, color: AppColors.primary, size: 20),
-              SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.primary.withOpacity(0.2) : AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.pie_chart_rounded,
+                  color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 10),
               Text(
                 'Pengeluaran Bulan Ini',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: isDark ? Colors.white : AppColors.textPrimary,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 16),
           if (totalExpense <= 0)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
                 'Belum ada data pengeluaran bulan ini.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+                style: TextStyle(
+                  fontSize: 12,
+                  color: isDark ? Colors.white54 : AppColors.textSecondary,
+                ),
               ),
             )
           else
             SizedBox(
-              height: 160,
+              height: 164,
               child: Row(
                 children: [
                   Expanded(
                     flex: 5,
                     child: PieChart(
                       PieChartData(
-                        sectionsSpace: 2,
+                        sectionsSpace: 3,
                         centerSpaceRadius: 32,
                         sections: _buildPieChartSections(expenseMap, totalExpense),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     flex: 6,
                     child: SingleChildScrollView(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: _buildPieLegend(expenseMap, totalExpense),
+                        children: _buildPieLegend(expenseMap, isDark),
                       ),
                     ),
                   ),
@@ -309,7 +399,7 @@ class DashboardScreen extends StatelessWidget {
     }).toList();
   }
 
-  List<Widget> _buildPieLegend(Map<String, double> expenseMap, double totalExpense) {
+  List<Widget> _buildPieLegend(Map<String, double> expenseMap, bool isDark) {
     const colors = AppIcons.availableColors;
     int idx = 0;
 
@@ -318,7 +408,7 @@ class DashboardScreen extends StatelessWidget {
       idx++;
 
       return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
+        padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           children: [
             Container(
@@ -326,17 +416,24 @@ class DashboardScreen extends StatelessWidget {
               height: 10,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 7),
             Expanded(
               child: Text(
                 entry.key,
-                style: const TextStyle(fontSize: 11),
+                style: TextStyle(
+                  fontSize: 11.5,
+                  color: isDark ? Colors.white70 : AppColors.textPrimary,
+                ),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
             Text(
               CurrencyFormat.formatCompact(entry.value),
-              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : AppColors.textPrimary,
+              ),
             ),
           ],
         ),

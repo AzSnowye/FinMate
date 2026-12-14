@@ -10,6 +10,7 @@ import '../models/reminder_model.dart';
 class FinanceProvider with ChangeNotifier {
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
 
+  int? _userId;
   List<TransactionModel> _transactions = [];
   List<CategoryModel> _categories = [];
   List<BudgetModel> _budgets = [];
@@ -24,6 +25,7 @@ class FinanceProvider with ChangeNotifier {
   String _searchQuery = '';
 
   // Getters
+  int? get userId => _userId;
   List<TransactionModel> get transactions => _transactions;
   List<CategoryModel> get categories => _categories;
   List<BudgetModel> get budgets => _budgets;
@@ -36,19 +38,40 @@ class FinanceProvider with ChangeNotifier {
   DateTimeRange? get selectedDateRange => _selectedDateRange;
   String get searchQuery => _searchQuery;
 
-  FinanceProvider() {
+  void setUserId(int? userId) {
+    if (_userId == userId) return;
+    _userId = userId;
+
+    if (userId == null) {
+      _transactions = [];
+      _categories = [];
+      _budgets = [];
+      _savingsGoals = [];
+      _reminders = [];
+      _transactionTypeFilter = 'all';
+      _selectedCategoryFilter = null;
+      _selectedDateRange = null;
+      _searchQuery = '';
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
+
     loadAllData();
   }
 
   Future<void> loadAllData() async {
+    final uid = _userId;
+    if (uid == null) return;
+
     _isLoading = true;
     notifyListeners();
 
     try {
-      _categories = await _dbHelper.getCategories();
-      _budgets = await _dbHelper.getBudgets();
-      _savingsGoals = await _dbHelper.getSavingsGoals();
-      _reminders = await _dbHelper.getReminders();
+      _categories = await _dbHelper.getCategories(userId: uid);
+      _budgets = await _dbHelper.getBudgets(userId: uid);
+      _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
+      _reminders = await _dbHelper.getReminders(userId: uid);
       await fetchTransactions();
     } catch (e) {
       debugPrint('Error loading data: $e');
@@ -59,7 +82,11 @@ class FinanceProvider with ChangeNotifier {
   }
 
   Future<void> fetchTransactions() async {
+    final uid = _userId;
+    if (uid == null) return;
+
     _transactions = await _dbHelper.getTransactions(
+      userId: uid,
       type: _transactionTypeFilter != 'all' ? _transactionTypeFilter : null,
       categoryId: _selectedCategoryFilter,
       startDate: _selectedDateRange?.start,
@@ -155,7 +182,6 @@ class FinanceProvider with ChangeNotifier {
       startDate = now.subtract(Duration(days: now.weekday - 1));
       startDate = DateTime(startDate.year, startDate.month, startDate.day);
     } else {
-      // monthly
       startDate = DateTime(now.year, now.month, 1);
     }
 
@@ -216,74 +242,98 @@ class FinanceProvider with ChangeNotifier {
 
   // TRANSACTION CRUD
   Future<void> addTransaction(TransactionModel tx) async {
-    await _dbHelper.insertTransaction(tx);
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.insertTransaction(tx, userId: uid);
     await fetchTransactions();
   }
 
   Future<void> updateTransaction(TransactionModel tx) async {
-    await _dbHelper.updateTransaction(tx);
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.updateTransaction(tx, userId: uid);
     await fetchTransactions();
   }
 
   Future<void> deleteTransaction(int id) async {
-    await _dbHelper.deleteTransaction(id);
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.deleteTransaction(id, userId: uid);
     await fetchTransactions();
   }
 
   // CATEGORY CRUD
   Future<void> addCategory(CategoryModel cat) async {
-    await _dbHelper.insertCategory(cat);
-    _categories = await _dbHelper.getCategories();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.insertCategory(cat, userId: uid);
+    _categories = await _dbHelper.getCategories(userId: uid);
     notifyListeners();
   }
 
   Future<void> updateCategory(CategoryModel cat) async {
-    await _dbHelper.updateCategory(cat);
-    _categories = await _dbHelper.getCategories();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.updateCategory(cat, userId: uid);
+    _categories = await _dbHelper.getCategories(userId: uid);
     notifyListeners();
   }
 
   Future<void> deleteCategory(int id) async {
-    await _dbHelper.deleteCategory(id);
-    _categories = await _dbHelper.getCategories();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.deleteCategory(id, userId: uid);
+    _categories = await _dbHelper.getCategories(userId: uid);
     notifyListeners();
   }
 
   // BUDGET CRUD
   Future<void> addBudget(BudgetModel b) async {
-    await _dbHelper.insertBudget(b);
-    _budgets = await _dbHelper.getBudgets();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.insertBudget(b, userId: uid);
+    _budgets = await _dbHelper.getBudgets(userId: uid);
     notifyListeners();
   }
 
   Future<void> updateBudget(BudgetModel b) async {
-    await _dbHelper.updateBudget(b);
-    _budgets = await _dbHelper.getBudgets();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.updateBudget(b, userId: uid);
+    _budgets = await _dbHelper.getBudgets(userId: uid);
     notifyListeners();
   }
 
   Future<void> deleteBudget(int id) async {
-    await _dbHelper.deleteBudget(id);
-    _budgets = await _dbHelper.getBudgets();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.deleteBudget(id, userId: uid);
+    _budgets = await _dbHelper.getBudgets(userId: uid);
     notifyListeners();
   }
 
   // SAVINGS GOAL CRUD & TRANSACTIONS
   Future<void> addSavingsGoal(SavingsGoalModel goal) async {
-    await _dbHelper.insertSavingsGoal(goal);
-    _savingsGoals = await _dbHelper.getSavingsGoals();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.insertSavingsGoal(goal, userId: uid);
+    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
     notifyListeners();
   }
 
   Future<void> updateSavingsGoal(SavingsGoalModel goal) async {
-    await _dbHelper.updateSavingsGoal(goal);
-    _savingsGoals = await _dbHelper.getSavingsGoals();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.updateSavingsGoal(goal, userId: uid);
+    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
     notifyListeners();
   }
 
   Future<void> deleteSavingsGoal(int id) async {
-    await _dbHelper.deleteSavingsGoal(id);
-    _savingsGoals = await _dbHelper.getSavingsGoals();
+    final uid = _userId;
+    if (uid == null) return;
+    await _dbHelper.deleteSavingsGoal(id, userId: uid);
+    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
     await fetchTransactions();
     notifyListeners();
   }
@@ -294,6 +344,9 @@ class FinanceProvider with ChangeNotifier {
     required String type, // 'deposit' or 'withdraw'
     required String note,
   }) async {
+    final uid = _userId;
+    if (uid == null) return;
+
     final stx = SavingsTransactionModel(
       savingsGoalId: goal.id!,
       amount: amount,
@@ -302,36 +355,44 @@ class FinanceProvider with ChangeNotifier {
       note: note,
     );
 
-    await _dbHelper.insertSavingsTransaction(stx, goal);
-    _savingsGoals = await _dbHelper.getSavingsGoals();
+    await _dbHelper.insertSavingsTransaction(stx, goal, userId: uid);
+    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
     await fetchTransactions();
     notifyListeners();
   }
 
   Future<List<SavingsTransactionModel>> getSavingsTransactions(int goalId) async {
-    return await _dbHelper.getSavingsTransactions(goalId);
+    final uid = _userId;
+    if (uid == null) return [];
+    return await _dbHelper.getSavingsTransactions(goalId, userId: uid);
   }
 
   // REMINDERS
   Future<void> toggleReminder(ReminderModel reminder) async {
+    final uid = _userId;
+    if (uid == null) return;
     final updated = reminder.copyWith(isEnabled: !reminder.isEnabled);
-    await _dbHelper.updateReminder(updated);
-    _reminders = await _dbHelper.getReminders();
+    await _dbHelper.updateReminder(updated, userId: uid);
+    _reminders = await _dbHelper.getReminders(userId: uid);
     notifyListeners();
   }
 
   // DEMO DATA & RESET
   Future<void> seedDemoData() async {
+    final uid = _userId;
+    if (uid == null) return;
     _isLoading = true;
     notifyListeners();
-    await _dbHelper.seedDemoData();
+    await _dbHelper.seedDemoData(userId: uid);
     await loadAllData();
   }
 
   Future<void> clearAllData() async {
+    final uid = _userId;
+    if (uid == null) return;
     _isLoading = true;
     notifyListeners();
-    await _dbHelper.clearAllData();
+    await _dbHelper.clearAllData(userId: uid);
     await loadAllData();
   }
 }

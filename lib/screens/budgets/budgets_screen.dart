@@ -41,7 +41,10 @@ class _BudgetsScreenState extends State<BudgetsScreen> with SingleTickerProvider
             bottom: TabBar(
               controller: _tabController,
               indicatorColor: AppColors.primary,
-              labelColor: AppColors.primary,
+              indicatorWeight: 3,
+              labelColor: AppColors.primaryDark,
+              unselectedLabelColor: AppColors.textSecondary,
+              labelStyle: const TextStyle(fontWeight: FontWeight.bold),
               tabs: const [
                 Tab(text: 'Anggaran Bulanan'),
                 Tab(text: 'Target Tabungan'),

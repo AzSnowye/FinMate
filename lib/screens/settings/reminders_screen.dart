@@ -47,15 +47,15 @@ class RemindersScreen extends StatelessWidget {
               const SizedBox(height: 8),
               ...finance.reminders.map((r) {
                 return Card(
-                  margin: const EdgeInsets.only(bottom: 8),
+                  margin: const EdgeInsets.only(bottom: 10),
                   child: ListTile(
                     leading: Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(9),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.12),
-                        shape: BoxShape.circle,
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const Icon(Icons.alarm, color: AppColors.primary),
+                      child: const Icon(Icons.alarm_rounded, color: AppColors.primaryDark, size: 20),
                     ),
                     title: Text(r.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text('Pukul ${r.time} • Frekuensi: ${r.frequency == "daily" ? "Setiap Hari" : "Mingguan"}'),

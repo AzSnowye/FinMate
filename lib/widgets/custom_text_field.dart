@@ -43,7 +43,7 @@ class CustomTextField extends StatelessWidget {
         hintText: hint,
         prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: AppColors.primary) : null,
         filled: true,
-        fillColor: isDark ? AppColors.darkCard : Colors.grey.shade100,
+        fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -52,7 +52,7 @@ class CustomTextField extends StatelessWidget {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(
-            color: isDark ? Colors.white12 : Colors.grey.shade300,
+            color: isDark ? Colors.white12 : AppColors.borderLight,
           ),
         ),
         focusedBorder: OutlineInputBorder(

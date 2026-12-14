@@ -109,36 +109,49 @@ class _DepositWithdrawSavingsDialogState extends State<DepositWithdrawSavingsDia
                 ),
                 Text(
                   widget.goal.title,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: Color(widget.goal.colorValue),
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDark,
                   ),
                 ),
                 const SizedBox(height: 16),
                 // Toggle Deposit vs Withdraw
                 Container(
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(12),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.darkBackground
+                        : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white12
+                          : AppColors.primaryLight,
+                    ),
                   ),
                   child: Row(
                     children: [
                       Expanded(
                         child: GestureDetector(
                           onTap: () => setState(() => _type = 'deposit'),
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
-                              color: isDeposit ? AppColors.savings : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                              color: isDeposit ? AppColors.primary : Colors.transparent,
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               'Setor Uang',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: isDeposit ? Colors.white : Colors.black87,
+                                color: isDeposit
+                                    ? Colors.white
+                                    : (Theme.of(context).brightness == Brightness.dark
+                                        ? Colors.white70
+                                        : AppColors.textPrimary),
                               ),
                             ),
                           ),
@@ -147,18 +160,23 @@ class _DepositWithdrawSavingsDialogState extends State<DepositWithdrawSavingsDia
                       Expanded(
                         child: GestureDetector(
                           onTap: () => setState(() => _type = 'withdraw'),
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: !isDeposit ? AppColors.expense : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               'Tarik Uang',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: !isDeposit ? Colors.white : Colors.black87,
+                                color: !isDeposit
+                                    ? Colors.white
+                                    : (Theme.of(context).brightness == Brightness.dark
+                                        ? Colors.white70
+                                        : AppColors.textPrimary),
                               ),
                             ),
                           ),
@@ -186,7 +204,7 @@ class _DepositWithdrawSavingsDialogState extends State<DepositWithdrawSavingsDia
                 const SizedBox(height: 20),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isDeposit ? AppColors.savings : AppColors.expense,
+                    backgroundColor: isDeposit ? AppColors.primary : AppColors.expense,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(

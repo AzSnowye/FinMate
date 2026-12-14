@@ -189,9 +189,17 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                 const SizedBox(height: 12),
                 // Toggle Income / Expense
                 Container(
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(12),
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? AppColors.darkBackground
+                        : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white12
+                          : AppColors.primaryLight,
+                    ),
                   ),
                   child: Row(
                     children: [
@@ -203,18 +211,23 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                               _initCategory();
                             });
                           },
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: _selectedType == 'expense' ? AppColors.expense : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               'Pengeluaran',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: _selectedType == 'expense' ? Colors.white : Colors.black87,
+                                color: _selectedType == 'expense'
+                                    ? Colors.white
+                                    : (Theme.of(context).brightness == Brightness.dark
+                                        ? Colors.white70
+                                        : AppColors.textPrimary),
                               ),
                             ),
                           ),
@@ -228,18 +241,23 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                               _initCategory();
                             });
                           },
-                          child: Container(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 180),
                             padding: const EdgeInsets.symmetric(vertical: 10),
                             decoration: BoxDecoration(
                               color: _selectedType == 'income' ? AppColors.income : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(10),
                             ),
                             child: Text(
                               'Pemasukan',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                color: _selectedType == 'income' ? Colors.white : Colors.black87,
+                                color: _selectedType == 'income'
+                                    ? Colors.white
+                                    : (Theme.of(context).brightness == Brightness.dark
+                                        ? Colors.white70
+                                        : AppColors.textPrimary),
                               ),
                             ),
                           ),

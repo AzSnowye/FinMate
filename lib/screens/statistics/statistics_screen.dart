@@ -47,6 +47,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Laporan CSV berhasil diekspor ke:\n$path'),
+            backgroundColor: AppColors.primaryDark,
             duration: const Duration(seconds: 4),
           ),
         );
@@ -76,7 +77,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
         final dailyData = finance.getDailyComparisonData(days: 7);
 
-        // Find top category
         String topCategory = 'Belum Ada Data';
         double topAmount = 0.0;
         expenseMap.forEach((cat, amt) {
@@ -91,7 +91,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             title: const Text('Analisis & Laporan', style: TextStyle(fontWeight: FontWeight.bold)),
             actions: [
               IconButton(
-                icon: const Icon(Icons.file_download_outlined),
+                icon: Icon(
+                  Icons.file_download_outlined,
+                  color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+                ),
                 tooltip: 'Ekspor CSV',
                 onPressed: () => _exportCSV(finance),
               ),
@@ -104,22 +107,26 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
               children: [
                 // Timeframe selector
                 Container(
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: isDark ? AppColors.darkCard : Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(16),
+                    color: isDark ? AppColors.darkCard : AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: isDark ? Colors.white12 : AppColors.primaryLight,
+                    ),
                   ),
                   child: Row(
                     children: [
-                      _buildTimeframeTab('Harian', 'daily'),
-                      _buildTimeframeTab('Mingguan', 'weekly'),
-                      _buildTimeframeTab('Bulanan', 'monthly'),
-                      _buildTimeframeTab('Semua', 'all'),
+                      _buildTimeframeTab('Harian', 'daily', isDark),
+                      _buildTimeframeTab('Mingguan', 'weekly', isDark),
+                      _buildTimeframeTab('Bulanan', 'monthly', isDark),
+                      _buildTimeframeTab('Semua', 'all', isDark),
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
-                // Financial Overview Cards
+                // Financial Overview Cards (Income & Expense)
                 Row(
                   children: [
                     Expanded(
@@ -127,7 +134,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         title: 'Total Pemasukan',
                         amount: totalIncome,
                         color: AppColors.income,
-                        icon: Icons.arrow_downward,
+                        badgeBg: AppColors.incomeLight,
+                        icon: Icons.arrow_downward_rounded,
                         isDark: isDark,
                       ),
                     ),
@@ -137,7 +145,8 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                         title: 'Total Pengeluaran',
                         amount: totalExpense,
                         color: AppColors.expense,
-                        icon: Icons.arrow_upward,
+                        badgeBg: AppColors.expenseLight,
+                        icon: Icons.arrow_upward_rounded,
                         isDark: isDark,
                       ),
                     ),
@@ -149,10 +158,15 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: netSurplus >= 0
-                        ? AppColors.primary.withOpacity(0.12)
-                        : AppColors.danger.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(16),
+                    gradient: netSurplus >= 0
+                        ? LinearGradient(
+                            colors: isDark
+                                ? [AppColors.primaryDark.withOpacity(0.35), AppColors.primary.withOpacity(0.18)]
+                                : [AppColors.primarySoft, AppColors.primaryLight.withOpacity(0.65)],
+                          )
+                        : null,
+                    color: netSurplus >= 0 ? null : AppColors.danger.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(
                       color: netSurplus >= 0 ? AppColors.primary : AppColors.danger,
                     ),
@@ -160,93 +174,127 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            netSurplus >= 0 ? 'Surplus Keuangan 👍' : 'Defisit Keuangan ⚠️',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: netSurplus >= 0 ? AppColors.primary : AppColors.danger,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              netSurplus >= 0 ? 'Surplus Keuangan 👍' : 'Defisit Keuangan ⚠️',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                                color: netSurplus >= 0
+                                    ? (isDark ? AppColors.primaryLight : AppColors.primaryDark)
+                                    : AppColors.danger,
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'Selisih Pemasukan vs Pengeluaran',
-                            style: TextStyle(fontSize: 11, color: Colors.grey),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              'Selisih Pemasukan vs Pengeluaran',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: isDark ? Colors.white60 : AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         CurrencyFormat.formatRupiah(netSurplus),
                         style: TextStyle(
                           fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: netSurplus >= 0 ? AppColors.primary : AppColors.danger,
+                          fontWeight: FontWeight.w800,
+                          color: netSurplus >= 0 ? AppColors.income : AppColors.danger,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 // Top Category Highlight
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: isDark ? AppColors.darkCard : AppColors.lightCard,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: isDark ? Colors.white12 : AppColors.borderLight),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: AppColors.expense.withOpacity(0.15),
-                          shape: BoxShape.circle,
+                          color: isDark ? AppColors.expense.withOpacity(0.18) : AppColors.expenseLight,
+                          borderRadius: BorderRadius.circular(14),
                         ),
-                        child: const Icon(Icons.star, color: AppColors.expense),
+                        child: const Icon(Icons.star_rounded, color: AppColors.expense),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Pengeluaran Terbesar',
-                              style: TextStyle(fontSize: 12, color: Colors.grey),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: isDark ? Colors.white60 : AppColors.textSecondary,
+                              ),
                             ),
                             Text(
                               topCategory,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? Colors.white : AppColors.textPrimary,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       Text(
                         CurrencyFormat.formatRupiah(topAmount),
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.expense),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.expense,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
 
                 // Pie Chart Breakdown per Category
-                const Text(
+                Text(
                   'Distribusi Pengeluaran Kategori',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : AppColors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _buildPieChartCard(expenseMap, isDark),
-                const SizedBox(height: 24),
+                const SizedBox(height: 22),
 
                 // Bar Chart Income vs Expense
-                const Text(
+                Text(
                   'Perbandingan 7 Hari Terakhir',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : AppColors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 _buildBarChartCard(dailyData, isDark),
@@ -258,16 +306,26 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  Widget _buildTimeframeTab(String label, String value) {
+  Widget _buildTimeframeTab(String label, String value, bool isDark) {
     final isSelected = _selectedTimeframe == value;
     return Expanded(
       child: GestureDetector(
         onTap: () => setState(() => _selectedTimeframe = value),
-        child: Container(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: isSelected ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withOpacity(0.28),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
           ),
           child: Text(
             label,
@@ -275,7 +333,9 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 12,
-              color: isSelected ? Colors.white : Colors.black87,
+              color: isSelected
+                  ? Colors.white
+                  : (isDark ? Colors.white70 : AppColors.primaryDark),
             ),
           ),
         ),
@@ -287,6 +347,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     required String title,
     required double amount,
     required Color color,
+    required Color badgeBg,
     required IconData icon,
     required bool isDark,
   }) {
@@ -294,27 +355,50 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: isDark ? Colors.white12 : AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.04),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 16),
+              Container(
+                padding: const EdgeInsets.all(5),
+                decoration: BoxDecoration(
+                  color: isDark ? color.withOpacity(0.2) : badgeBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: color, size: 14),
+              ),
               const SizedBox(width: 6),
-              Text(title, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+              Expanded(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: isDark ? Colors.white60 : AppColors.textSecondary,
+                  ),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               CurrencyFormat.formatRupiah(amount),
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w800,
                 color: color,
               ),
             ),
@@ -333,20 +417,31 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkCard : AppColors.lightCard,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: isDark ? Colors.white12 : AppColors.borderLight),
         ),
-        child: const Text('Belum ada data pengeluaran.', style: TextStyle(color: Colors.grey)),
+        child: Text(
+          'Belum ada data pengeluaran.',
+          style: TextStyle(color: isDark ? Colors.white54 : AppColors.textSecondary),
+        ),
       );
     }
 
     const colors = AppIcons.availableColors;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: isDark ? Colors.white12 : AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
@@ -384,11 +479,29 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 children: [
                   Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(entry.key, style: const TextStyle(fontSize: 13))),
-                  Text('${pct.toStringAsFixed(1)}% ', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                  Expanded(
+                    child: Text(
+                      entry.key,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: isDark ? Colors.white : AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${pct.toStringAsFixed(1)}% ',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark ? Colors.white54 : AppColors.textSecondary,
+                    ),
+                  ),
                   Text(
                     CurrencyFormat.formatRupiah(entry.value),
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: isDark ? Colors.white : AppColors.textPrimary,
+                    ),
                   ),
                 ],
               ),
@@ -407,17 +520,33 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
-      height: 220,
+      padding: const EdgeInsets.all(18),
+      height: 230,
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: isDark ? Colors.white12 : AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: BarChart(
         BarChartData(
           alignment: BarChartAlignment.spaceAround,
           maxY: maxVal * 1.2,
+          gridData: FlGridData(
+            show: true,
+            drawVerticalLine: false,
+            getDrawingHorizontalLine: (value) => FlLine(
+              color: isDark ? Colors.white10 : AppColors.borderLight,
+              strokeWidth: 1,
+              dashArray: [4, 4],
+            ),
+          ),
           titlesData: FlTitlesData(
             leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
             topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
@@ -433,7 +562,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         AppDateFormat.formatDayMonth(dt).split(',').first,
-                        style: const TextStyle(fontSize: 10),
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: isDark ? Colors.white60 : AppColors.textSecondary,
+                        ),
                       ),
                     );
                   }
@@ -453,14 +585,14 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 BarChartRodData(
                   toY: data['income'] as double,
                   color: AppColors.income,
-                  width: 8,
-                  borderRadius: BorderRadius.circular(4),
+                  width: 9,
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 BarChartRodData(
                   toY: data['expense'] as double,
                   color: AppColors.expense,
-                  width: 8,
-                  borderRadius: BorderRadius.circular(4),
+                  width: 9,
+                  borderRadius: BorderRadius.circular(5),
                 ),
               ],
             );

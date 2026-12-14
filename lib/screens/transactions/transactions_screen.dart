@@ -56,11 +56,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       builder: (context, finance, child) {
         final transactions = finance.transactions;
 
-        double filteredTotalIncome = transactions
+        final filteredTotalIncome = transactions
             .where((tx) => tx.type == 'income' || tx.type == 'savings_withdraw')
             .fold(0.0, (s, tx) => s + tx.amount);
 
-        double filteredTotalExpense = transactions
+        final filteredTotalExpense = transactions
             .where((tx) => tx.type == 'expense' || tx.type == 'savings_deposit')
             .fold(0.0, (s, tx) => s + tx.amount);
 
@@ -69,7 +69,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             title: const Text('Riwayat Transaksi', style: TextStyle(fontWeight: FontWeight.bold)),
             actions: [
               IconButton(
-                icon: const Icon(Icons.category_outlined),
+                icon: Icon(
+                  Icons.category_outlined,
+                  color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+                ),
                 tooltip: 'Kelola Kategori',
                 onPressed: () {
                   Navigator.of(context).push(
@@ -78,7 +81,10 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 },
               ),
               IconButton(
-                icon: const Icon(Icons.refresh),
+                icon: Icon(
+                  Icons.refresh_rounded,
+                  color: isDark ? Colors.white70 : AppColors.textSecondary,
+                ),
                 tooltip: 'Reset Filter',
                 onPressed: () {
                   _searchController.clear();
@@ -95,27 +101,53 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 child: Column(
                   children: [
                     // Search bar
-                    TextField(
-                      controller: _searchController,
-                      onChanged: (val) => finance.setSearchQuery(val),
-                      decoration: InputDecoration(
-                        hintText: 'Cari transaksi, kategori, atau catatan...',
-                        prefixIcon: const Icon(Icons.search, color: AppColors.primary),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.clear),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  finance.setSearchQuery('');
-                                },
-                              )
-                            : null,
-                        filled: true,
-                        fillColor: isDark ? AppColors.darkCard : Colors.grey.shade100,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
+                    Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: isDark ? Colors.black26 : AppColors.primaryDark.withOpacity(0.04),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (val) => finance.setSearchQuery(val),
+                        decoration: InputDecoration(
+                          hintText: 'Cari transaksi, kategori, atau catatan...',
+                          hintStyle: TextStyle(
+                            fontSize: 13.5,
+                            color: isDark ? Colors.white54 : AppColors.textSecondary,
+                          ),
+                          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.primary),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear_rounded),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    finance.setSearchQuery('');
+                                  },
+                                )
+                              : null,
+                          filled: true,
+                          fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide(
+                              color: isDark ? Colors.white12 : AppColors.borderLight,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
+                          ),
                         ),
                       ),
                     ),
@@ -129,6 +161,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           _buildFilterChip(
                             label: 'Semua',
                             selected: finance.transactionTypeFilter == 'all',
+                            color: AppColors.primaryDark,
                             onSelected: (_) => finance.setTransactionTypeFilter('all'),
                           ),
                           const SizedBox(width: 8),
@@ -149,7 +182,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                           _buildFilterChip(
                             label: 'Tabungan',
                             selected: finance.transactionTypeFilter == 'savings_deposit',
-                            color: AppColors.savings,
+                            color: AppColors.primary,
                             onSelected: (_) => finance.setTransactionTypeFilter('savings_deposit'),
                           ),
                         ],
@@ -157,46 +190,48 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     ),
                     const SizedBox(height: 8),
 
-                    // Date range picker trigger & summary banner
-                    Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () => _pickDateRange(finance),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: isDark ? AppColors.darkCard : Colors.grey.shade100,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: finance.selectedDateRange != null ? AppColors.primary : Colors.transparent,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.date_range, size: 16, color: AppColors.primary),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      finance.selectedDateRange != null
-                                          ? '${AppDateFormat.formatShort(finance.selectedDateRange!.start)} - ${AppDateFormat.formatShort(finance.selectedDateRange!.end)}'
-                                          : 'Filter Rentang Tanggal',
-                                      style: const TextStyle(fontSize: 12),
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                  if (finance.selectedDateRange != null)
-                                    GestureDetector(
-                                      onTap: () => finance.setDateRangeFilter(null),
-                                      child: const Icon(Icons.close, size: 16, color: Colors.grey),
-                                    ),
-                                ],
-                              ),
-                            ),
+                    // Date range picker trigger
+                    InkWell(
+                      onTap: () => _pickDateRange(finance),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: finance.selectedDateRange != null
+                              ? (isDark ? AppColors.primary.withOpacity(0.18) : AppColors.primarySoft)
+                              : (isDark ? AppColors.darkCard : AppColors.lightCard),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: finance.selectedDateRange != null
+                                ? AppColors.primary
+                                : (isDark ? Colors.white12 : AppColors.borderLight),
                           ),
                         ),
-                      ],
+                        child: Row(
+                          children: [
+                            const Icon(Icons.date_range_rounded, size: 17, color: AppColors.primary),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                finance.selectedDateRange != null
+                                    ? '${AppDateFormat.formatShort(finance.selectedDateRange!.start)} - ${AppDateFormat.formatShort(finance.selectedDateRange!.end)}'
+                                    : 'Filter Rentang Tanggal',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: finance.selectedDateRange != null ? FontWeight.w600 : FontWeight.normal,
+                                  color: isDark ? Colors.white70 : AppColors.textPrimary,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (finance.selectedDateRange != null)
+                              GestureDetector(
+                                onTap: () => finance.setDateRangeFilter(null),
+                                child: const Icon(Icons.close_rounded, size: 16, color: AppColors.textSecondary),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -204,25 +239,37 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
 
               // Filtered totals summary bar
               Container(
-                color: isDark ? AppColors.darkCard.withOpacity(0.5) : Colors.grey.shade100,
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: isDark ? AppColors.darkCard.withOpacity(0.7) : AppColors.primarySoft,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
                       '${transactions.length} Transaksi',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? Colors.white : AppColors.primaryDark,
+                      ),
                     ),
                     Row(
                       children: [
                         Text(
                           '+${CurrencyFormat.formatCompact(filteredTotalIncome)}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.income),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.income,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Text(
                           '-${CurrencyFormat.formatCompact(filteredTotalExpense)}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.expense),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.expense,
+                          ),
                         ),
                       ],
                     ),
@@ -245,7 +292,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         },
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                         itemCount: transactions.length,
                         itemBuilder: (context, index) {
                           final tx = transactions[index];
@@ -275,7 +322,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 builder: (ctx) => const AddEditTransactionDialog(),
               );
             },
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             label: const Text('Catat', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         );
@@ -289,15 +336,22 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     required Function(bool) onSelected,
     Color color = AppColors.primary,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return FilterChip(
       label: Text(label),
       selected: selected,
       onSelected: onSelected,
-      selectedColor: color.withOpacity(0.2),
+      backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+      selectedColor: isDark ? color.withOpacity(0.24) : AppColors.primaryLight,
       checkmarkColor: color,
+      side: BorderSide(
+        color: selected ? color : (isDark ? Colors.white12 : AppColors.borderLight),
+      ),
       labelStyle: TextStyle(
-        color: selected ? color : null,
-        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+        color: selected
+            ? (isDark ? Colors.white : color)
+            : (isDark ? Colors.white70 : AppColors.textSecondary),
+        fontWeight: selected ? FontWeight.bold : FontWeight.w500,
         fontSize: 12,
       ),
       shape: RoundedRectangleBorder(
