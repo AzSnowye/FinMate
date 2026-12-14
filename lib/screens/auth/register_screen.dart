@@ -66,7 +66,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Buat Akun Baru', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Buat Akun Baru',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
       body: SafeArea(
         child: Center(
@@ -116,7 +119,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       label: 'Saldo Awal (Rp, Opsional)',
                       hint: '0',
                       prefixIcon: Icons.account_balance_wallet_outlined,
-                      keyboardType: TextInputType.number,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      inputFormatters: [CurrencyTextFieldFormatter()],
                     ),
                     const SizedBox(height: 14),
 

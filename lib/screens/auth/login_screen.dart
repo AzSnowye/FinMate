@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/constants.dart';
 import 'register_screen.dart';
@@ -16,6 +17,21 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  List<UserModel> _savedUsers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedUsers();
+  }
+
+  Future<void> _loadSavedUsers() async {
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final users = await auth.getRegisteredUsers();
+    if (mounted) {
+      setState(() => _savedUsers = users);
+    }
+  }
 
   @override
   void dispose() {
@@ -69,7 +85,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Brand header
                       Center(
                         child: Container(
                           width: 72,
@@ -94,7 +109,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        'Selamat Datang di FinMate',
+                        'Masuk Akun FinMate',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 22,
@@ -111,9 +126,53 @@ class _LoginScreenState extends State<LoginScreen> {
                           color: isDark ? Colors.white60 : AppColors.textSecondary,
                         ),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 24),
 
-                      // Email
+                      if (_savedUsers.isNotEmpty) ...[
+                        Text(
+                          'Akun Tersimpan',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white70 : AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: _savedUsers.map((u) {
+                            final isSelected =
+                                _emailController.text.trim().toLowerCase() == u.email.toLowerCase();
+                            return ActionChip(
+                              avatar: CircleAvatar(
+                                backgroundColor: AppColors.primaryLight,
+                                child: Text(
+                                  u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                ),
+                              ),
+                              label: Text(u.email, style: const TextStyle(fontSize: 12)),
+                              backgroundColor: isSelected ? AppColors.primaryLight : Colors.white,
+                              side: BorderSide(
+                                color: isSelected ? AppColors.primary : AppColors.borderLight,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _emailController.text = u.email;
+                                  _passwordController.clear();
+                                });
+                              },
+                            );
+                          }).toList(),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
                       TextFormField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -139,166 +198,165 @@ class _LoginScreenState extends State<LoginScreen> {
                             borderSide: const BorderSide(color: AppColors.primary, width: 2),
                           ),
                         ),
-                      validator: (val) {
-                        if (val == null || val.trim().isEmpty) {
-                          return 'Email wajib diisi';
-                        }
-                        if (!val.contains('@')) {
-                          return 'Format email tidak valid';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Password
-                    TextFormField(
-                      controller: _passwordController,
-                      obscureText: _obscurePassword,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Kata Sandi',
-                        prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                          ),
-                          onPressed: () {
-                            setState(() => _obscurePassword = !_obscurePassword);
-                          },
-                        ),
-                        filled: true,
-                        fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide.none,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: BorderSide(
-                            color: isDark ? Colors.white12 : AppColors.borderLight,
-                          ),
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
-                        ),
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) {
+                            return 'Email wajib diisi';
+                          }
+                          if (!val.contains('@')) {
+                            return 'Format email tidak valid';
+                          }
+                          return null;
+                        },
                       ),
-                      validator: (val) {
-                        if (val == null || val.isEmpty) {
-                          return 'Kata sandi wajib diisi';
-                        }
-                        if (val.length < 6) {
-                          return 'Kata sandi minimal 6 karakter';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 24),
+                      const SizedBox(height: 16),
 
-                    Consumer<AuthProvider>(
-                      builder: (context, auth, _) {
-                        return SizedBox(
-                          height: 50,
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
+                      TextFormField(
+                        controller: _passwordController,
+                        obscureText: _obscurePassword,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => _submit(),
+                        decoration: InputDecoration(
+                          labelText: 'Kata Sandi',
+                          prefixIcon: const Icon(Icons.lock_outline, color: AppColors.primary),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                            ),
+                            onPressed: () {
+                              setState(() => _obscurePassword = !_obscurePassword);
+                            },
+                          ),
+                          filled: true,
+                          fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: isDark ? Colors.white12 : AppColors.borderLight,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                          ),
+                        ),
+                        validator: (val) {
+                          if (val == null || val.isEmpty) {
+                            return 'Kata sandi wajib diisi';
+                          }
+                          if (val.length < 6) {
+                            return 'Kata sandi minimal 6 karakter';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 24),
+
+                      Consumer<AuthProvider>(
+                        builder: (context, auth, _) {
+                          return SizedBox(
+                            height: 50,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                elevation: 0,
                               ),
-                              elevation: 0,
+                              onPressed: auth.isSubmitting ? null : _submit,
+                              child: auth.isSubmitting
+                                  ? const SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Masuk Akun',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                             ),
-                            onPressed: auth.isSubmitting ? null : _submit,
-                            child: auth.isSubmitting
-                                ? const SizedBox(
-                                    width: 22,
-                                    height: 22,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2.5,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Masuk',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 16),
+                          );
+                        },
+                      ),
+                      const SizedBox(height: 16),
 
-                    // Quick demo helper
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: AppColors.primary.withOpacity(0.25),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withOpacity(0.08),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.primary.withOpacity(0.25),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.info_outline, size: 18, color: AppColors.primary),
+                            const SizedBox(width: 10),
+                            const Expanded(
+                              child: Text(
+                                'Akun Demo: demo@finmate.app\nKata sandi: 123456',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _fillDemoCredentials,
+                              child: const Text(
+                                'Isi Demo',
+                                style: TextStyle(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
+                      const SizedBox(height: 20),
+
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.info_outline, size: 18, color: AppColors.primary),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text(
-                              'Akun Demo: demo@finmate.app\nKata sandi: 123456',
-                              style: TextStyle(fontSize: 12),
+                          Text(
+                            'Belum punya akun? ',
+                            style: TextStyle(
+                              color: isDark ? Colors.white70 : Colors.black54,
                             ),
                           ),
-                          TextButton(
-                            onPressed: _fillDemoCredentials,
+                          GestureDetector(
+                            onTap: () async {
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                              );
+                              _loadSavedUsers();
+                            },
                             child: const Text(
-                              'Isi Demo',
+                              'Daftar Akun Baru',
                               style: TextStyle(
-                                color: AppColors.primary,
+                                color: AppColors.primaryDark,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 20),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Belum punya akun? ',
-                          style: TextStyle(
-                            color: isDark ? Colors.white70 : Colors.black54,
-                          ),
-                        ),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const RegisterScreen()),
-                            );
-                          },
-                          child: const Text(
-                            'Daftar Sekarang',
-                            style: TextStyle(
-                              color: AppColors.primaryDark,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
         ),
       ),
     );

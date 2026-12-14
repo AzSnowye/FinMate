@@ -19,33 +19,12 @@ class TransactionItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isIncome = transaction.type == 'income';
 
-    Color amountColor;
-    Color badgeBg;
-    String prefix;
-    IconData iconData;
-
-    if (transaction.type == 'income') {
-      amountColor = AppColors.income;
-      badgeBg = AppColors.incomeLight;
-      prefix = '+ ';
-      iconData = Icons.arrow_downward_rounded;
-    } else if (transaction.type == 'expense') {
-      amountColor = AppColors.expense;
-      badgeBg = AppColors.expenseLight;
-      prefix = '- ';
-      iconData = Icons.arrow_upward_rounded;
-    } else if (transaction.type == 'savings_deposit') {
-      amountColor = AppColors.primaryDark;
-      badgeBg = AppColors.primaryLight;
-      prefix = '-> ';
-      iconData = Icons.savings_rounded;
-    } else {
-      amountColor = AppColors.income;
-      badgeBg = AppColors.incomeLight;
-      prefix = '<- ';
-      iconData = Icons.account_balance_wallet_rounded;
-    }
+    final amountColor = isIncome ? AppColors.income : AppColors.expense;
+    final badgeBg = isIncome ? AppColors.incomeLight : AppColors.expenseLight;
+    final prefix = isIncome ? '+ ' : '- ';
+    final iconData = isIncome ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded;
 
     return Dismissible(
       key: Key('tx_${transaction.id}'),
@@ -132,33 +111,46 @@ class TransactionItem extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        const SizedBox(height: 4),
-                        Row(
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: isDark ? Colors.white12 : AppColors.primarySoft,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  transaction.categoryName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: isDark ? Colors.white70 : AppColors.primaryDark,
-                                  ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white12 : AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                transaction.categoryName,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white70 : AppColors.primaryDark,
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: isDark ? Colors.white10 : Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                transaction.accountName,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark ? Colors.white60 : AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
                             Text(
                               AppDateFormat.formatDayMonth(transaction.date),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 color: isDark ? Colors.white54 : AppColors.textSecondary,
                               ),
                             ),

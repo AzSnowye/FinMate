@@ -4,7 +4,6 @@ class UserModel {
   final String email;
   final String passwordHash;
   final String salt;
-  final double initialBalance;
   final DateTime createdAt;
 
   UserModel({
@@ -13,7 +12,6 @@ class UserModel {
     required this.email,
     required this.passwordHash,
     required this.salt,
-    this.initialBalance = 0.0,
     required this.createdAt,
   });
 
@@ -24,7 +22,6 @@ class UserModel {
       'email': email,
       'password_hash': passwordHash,
       'salt': salt,
-      'initial_balance': initialBalance,
       'created_at': createdAt.toIso8601String(),
     };
   }
@@ -36,7 +33,6 @@ class UserModel {
       email: map['email'] as String,
       passwordHash: map['password_hash'] as String,
       salt: map['salt'] as String,
-      initialBalance: (map['initial_balance'] as num?)?.toDouble() ?? 0.0,
       createdAt: DateTime.parse(map['created_at'] as String),
     );
   }
@@ -47,7 +43,6 @@ class UserModel {
     String? email,
     String? passwordHash,
     String? salt,
-    double? initialBalance,
     DateTime? createdAt,
   }) {
     return UserModel(
@@ -56,7 +51,6 @@ class UserModel {
       email: email ?? this.email,
       passwordHash: passwordHash ?? this.passwordHash,
       salt: salt ?? this.salt,
-      initialBalance: initialBalance ?? this.initialBalance,
       createdAt: createdAt ?? this.createdAt,
     );
   }

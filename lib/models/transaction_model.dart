@@ -2,9 +2,11 @@ class TransactionModel {
   final int? id;
   final String title;
   final double amount;
-  final String type; // 'income', 'expense', 'savings_deposit', 'savings_withdraw'
+  final String type; // 'income' or 'expense'
   final int? categoryId;
   final String categoryName;
+  final int? accountId;
+  final String accountName;
   final DateTime date;
   final String note;
 
@@ -15,6 +17,8 @@ class TransactionModel {
     required this.type,
     this.categoryId,
     required this.categoryName,
+    this.accountId,
+    this.accountName = 'Tunai',
     required this.date,
     this.note = '',
   });
@@ -27,6 +31,8 @@ class TransactionModel {
       'type': type,
       'category_id': categoryId,
       'category_name': categoryName,
+      'account_id': accountId,
+      'account_name': accountName,
       'date': date.toIso8601String(),
       'note': note,
     };
@@ -40,6 +46,8 @@ class TransactionModel {
       type: map['type'] as String,
       categoryId: map['category_id'] as int?,
       categoryName: map['category_name'] as String,
+      accountId: map['account_id'] as int?,
+      accountName: (map['account_name'] as String?) ?? 'Tunai',
       date: DateTime.parse(map['date'] as String),
       note: (map['note'] as String?) ?? '',
     );
@@ -52,6 +60,8 @@ class TransactionModel {
     String? type,
     int? categoryId,
     String? categoryName,
+    int? accountId,
+    String? accountName,
     DateTime? date,
     String? note,
   }) {
@@ -62,6 +72,8 @@ class TransactionModel {
       type: type ?? this.type,
       categoryId: categoryId ?? this.categoryId,
       categoryName: categoryName ?? this.categoryName,
+      accountId: accountId ?? this.accountId,
+      accountName: accountName ?? this.accountName,
       date: date ?? this.date,
       note: note ?? this.note,
     );

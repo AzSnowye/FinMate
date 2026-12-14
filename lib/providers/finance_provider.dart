@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
+import '../models/account_model.dart';
 import '../models/category_model.dart';
+import '../models/debt_model.dart';
 import '../models/transaction_model.dart';
-import '../models/budget_model.dart';
-import '../models/savings_goal_model.dart';
-import '../models/savings_transaction_model.dart';
-import '../models/reminder_model.dart';
 
 class FinanceProvider with ChangeNotifier {
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
@@ -13,14 +11,12 @@ class FinanceProvider with ChangeNotifier {
   int? _userId;
   List<TransactionModel> _transactions = [];
   List<CategoryModel> _categories = [];
-  List<BudgetModel> _budgets = [];
-  List<SavingsGoalModel> _savingsGoals = [];
-  List<ReminderModel> _reminders = [];
+  List<AccountModel> _accounts = [];
+  List<DebtModel> _debts = [];
 
   bool _isLoading = false;
-  String _selectedPeriod = 'monthly'; // 'daily', 'weekly', 'monthly', 'yearly'
-  String _transactionTypeFilter = 'all'; // 'all', 'income', 'expense', 'savings'
-  int? _selectedCategoryFilter;
+  String _transactionTypeFilter = 'all'; // 'all', 'income', 'expense'
+  int? _selectedAccountFilter;
   DateTimeRange? _selectedDateRange;
   String _searchQuery = '';
 
@@ -28,13 +24,11 @@ class FinanceProvider with ChangeNotifier {
   int? get userId => _userId;
   List<TransactionModel> get transactions => _transactions;
   List<CategoryModel> get categories => _categories;
-  List<BudgetModel> get budgets => _budgets;
-  List<SavingsGoalModel> get savingsGoals => _savingsGoals;
-  List<ReminderModel> get reminders => _reminders;
+  List<AccountModel> get accounts => _accounts;
+  List<DebtModel> get debts => _debts;
   bool get isLoading => _isLoading;
-  String get selectedPeriod => _selectedPeriod;
   String get transactionTypeFilter => _transactionTypeFilter;
-  int? get selectedCategoryFilter => _selectedCategoryFilter;
+  int? get selectedAccountFilter => _selectedAccountFilter;
   DateTimeRange? get selectedDateRange => _selectedDateRange;
   String get searchQuery => _searchQuery;
 
@@ -45,11 +39,10 @@ class FinanceProvider with ChangeNotifier {
     if (userId == null) {
       _transactions = [];
       _categories = [];
-      _budgets = [];
-      _savingsGoals = [];
-      _reminders = [];
+      _accounts = [];
+      _debts = [];
       _transactionTypeFilter = 'all';
-      _selectedCategoryFilter = null;
+      _selectedAccountFilter = null;
       _selectedDateRange = null;
       _searchQuery = '';
       _isLoading = false;
@@ -69,9 +62,8 @@ class FinanceProvider with ChangeNotifier {
 
     try {
       _categories = await _dbHelper.getCategories(userId: uid);
-      _budgets = await _dbHelper.getBudgets(userId: uid);
-      _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
-      _reminders = await _dbHelper.getReminders(userId: uid);
+      _accounts = await _dbHelper.getAccounts(userId: uid);
+      _debts = await _dbHelper.getDebts(userId: uid);
       await fetchTransactions();
     } catch (e) {
       debugPrint('Error loading data: $e');
@@ -88,7 +80,7 @@ class FinanceProvider with ChangeNotifier {
     _transactions = await _dbHelper.getTransactions(
       userId: uid,
       type: _transactionTypeFilter != 'all' ? _transactionTypeFilter : null,
-      categoryId: _selectedCategoryFilter,
+      accountId: _selectedAccountFilter,
       startDate: _selectedDateRange?.start,
       endDate: _selectedDateRange?.end,
       searchQuery: _searchQuery,
@@ -102,8 +94,8 @@ class FinanceProvider with ChangeNotifier {
     fetchTransactions();
   }
 
-  void setCategoryFilter(int? categoryId) {
-    _selectedCategoryFilter = categoryId;
+  void setAccountFilter(int? accountId) {
+    _selectedAccountFilter = accountId;
     fetchTransactions();
   }
 
@@ -117,20 +109,19 @@ class FinanceProvider with ChangeNotifier {
     fetchTransactions();
   }
 
-  void setPeriod(String period) {
-    _selectedPeriod = period;
-    notifyListeners();
-  }
-
   void clearFilters() {
     _transactionTypeFilter = 'all';
-    _selectedCategoryFilter = null;
+    _selectedAccountFilter = null;
     _selectedDateRange = null;
     _searchQuery = '';
     fetchTransactions();
   }
 
   // CALCULATIONS
+  double getTotalAccountsBalance() {
+    return _accounts.fold(0.0, (sum, acc) => sum + acc.balance);
+  }
+
   double getTotalIncome({bool thisMonthOnly = false}) {
     final now = DateTime.now();
     return _transactions
@@ -147,52 +138,18 @@ class FinanceProvider with ChangeNotifier {
         .fold(0.0, (sum, tx) => sum + tx.amount);
   }
 
-  double getTotalSavingsDeposits() {
-    return _transactions
-        .where((tx) => tx.type == 'savings_deposit')
-        .fold(0.0, (sum, tx) => sum + tx.amount);
+  double getTotalPayableRemaining() {
+    return _debts
+        .where((d) => d.type == 'payable' && !d.isPaid)
+        .fold(0.0, (sum, d) => sum + d.remainingAmount);
   }
 
-  double getTotalSavingsWithdrawals() {
-    return _transactions
-        .where((tx) => tx.type == 'savings_withdraw')
-        .fold(0.0, (sum, tx) => sum + tx.amount);
+  double getTotalReceivableRemaining() {
+    return _debts
+        .where((d) => d.type == 'receivable' && !d.isPaid)
+        .fold(0.0, (sum, d) => sum + d.remainingAmount);
   }
 
-  double getMainBalance(double initialBalance) {
-    return initialBalance +
-        getTotalIncome() -
-        getTotalExpense() -
-        getTotalSavingsDeposits() +
-        getTotalSavingsWithdrawals();
-  }
-
-  double getTotalSavingsAccumulated() {
-    return _savingsGoals.fold(0.0, (sum, goal) => sum + goal.currentAmount);
-  }
-
-  // BUDGET CALCULATIONS
-  double getBudgetUsedAmount(BudgetModel budget) {
-    final now = DateTime.now();
-    DateTime startDate;
-
-    if (budget.period == 'daily') {
-      startDate = DateTime(now.year, now.month, now.day);
-    } else if (budget.period == 'weekly') {
-      startDate = now.subtract(Duration(days: now.weekday - 1));
-      startDate = DateTime(startDate.year, startDate.month, startDate.day);
-    } else {
-      startDate = DateTime(now.year, now.month, 1);
-    }
-
-    return _transactions
-        .where((tx) => tx.type == 'expense')
-        .where((tx) => tx.categoryId == budget.categoryId || tx.categoryName.toLowerCase() == budget.categoryName.toLowerCase())
-        .where((tx) => tx.date.isAfter(startDate.subtract(const Duration(seconds: 1))))
-        .fold(0.0, (sum, tx) => sum + tx.amount);
-  }
-
-  // EXPENSE BY CATEGORY MAP
   Map<String, double> getExpenseByCategoryMap({bool currentMonthOnly = true}) {
     final Map<String, double> result = {};
     final now = DateTime.now();
@@ -212,7 +169,6 @@ class FinanceProvider with ChangeNotifier {
     return result;
   }
 
-  // DAILY COMPARISON FOR CHARTS
   List<Map<String, dynamic>> getDailyComparisonData({int days = 7}) {
     final now = DateTime.now();
     final List<Map<String, dynamic>> list = [];
@@ -245,6 +201,7 @@ class FinanceProvider with ChangeNotifier {
     final uid = _userId;
     if (uid == null) return;
     await _dbHelper.insertTransaction(tx, userId: uid);
+    _accounts = await _dbHelper.getAccounts(userId: uid);
     await fetchTransactions();
   }
 
@@ -252,6 +209,7 @@ class FinanceProvider with ChangeNotifier {
     final uid = _userId;
     if (uid == null) return;
     await _dbHelper.updateTransaction(tx, userId: uid);
+    _accounts = await _dbHelper.getAccounts(userId: uid);
     await fetchTransactions();
   }
 
@@ -259,6 +217,7 @@ class FinanceProvider with ChangeNotifier {
     final uid = _userId;
     if (uid == null) return;
     await _dbHelper.deleteTransaction(id, userId: uid);
+    _accounts = await _dbHelper.getAccounts(userId: uid);
     await fetchTransactions();
   }
 
@@ -287,93 +246,98 @@ class FinanceProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  // BUDGET CRUD
-  Future<void> addBudget(BudgetModel b) async {
+  // ACCOUNT (REKENING) CRUD
+  Future<void> addAccount(AccountModel account) async {
     final uid = _userId;
     if (uid == null) return;
-    await _dbHelper.insertBudget(b, userId: uid);
-    _budgets = await _dbHelper.getBudgets(userId: uid);
+    await _dbHelper.insertAccount(account, userId: uid);
+    _accounts = await _dbHelper.getAccounts(userId: uid);
     notifyListeners();
   }
 
-  Future<void> updateBudget(BudgetModel b) async {
+  Future<void> updateAccount(AccountModel account) async {
     final uid = _userId;
     if (uid == null) return;
-    await _dbHelper.updateBudget(b, userId: uid);
-    _budgets = await _dbHelper.getBudgets(userId: uid);
+    await _dbHelper.updateAccount(account, userId: uid);
+    _accounts = await _dbHelper.getAccounts(userId: uid);
     notifyListeners();
   }
 
-  Future<void> deleteBudget(int id) async {
+  Future<void> deleteAccount(int id) async {
     final uid = _userId;
     if (uid == null) return;
-    await _dbHelper.deleteBudget(id, userId: uid);
-    _budgets = await _dbHelper.getBudgets(userId: uid);
+    await _dbHelper.deleteAccount(id, userId: uid);
+    _accounts = await _dbHelper.getAccounts(userId: uid);
     notifyListeners();
   }
 
-  // SAVINGS GOAL CRUD & TRANSACTIONS
-  Future<void> addSavingsGoal(SavingsGoalModel goal) async {
+  // DEBT (HUTANG & PIUTANG) CRUD
+  Future<void> addDebt(DebtModel debt) async {
     final uid = _userId;
     if (uid == null) return;
-    await _dbHelper.insertSavingsGoal(goal, userId: uid);
-    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
+    await _dbHelper.insertDebt(debt, userId: uid);
+    _debts = await _dbHelper.getDebts(userId: uid);
     notifyListeners();
   }
 
-  Future<void> updateSavingsGoal(SavingsGoalModel goal) async {
+  Future<void> updateDebt(DebtModel debt) async {
     final uid = _userId;
     if (uid == null) return;
-    await _dbHelper.updateSavingsGoal(goal, userId: uid);
-    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
+    await _dbHelper.updateDebt(debt, userId: uid);
+    _debts = await _dbHelper.getDebts(userId: uid);
     notifyListeners();
   }
 
-  Future<void> deleteSavingsGoal(int id) async {
+  Future<void> deleteDebt(int id) async {
     final uid = _userId;
     if (uid == null) return;
-    await _dbHelper.deleteSavingsGoal(id, userId: uid);
-    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
-    await fetchTransactions();
+    await _dbHelper.deleteDebt(id, userId: uid);
+    _debts = await _dbHelper.getDebts(userId: uid);
     notifyListeners();
   }
 
-  Future<void> depositOrWithdrawSavings({
-    required SavingsGoalModel goal,
-    required double amount,
-    required String type, // 'deposit' or 'withdraw'
-    required String note,
+  Future<void> recordDebtPayment({
+    required DebtModel debt,
+    required double paymentAmount,
+    AccountModel? account,
   }) async {
     final uid = _userId;
     if (uid == null) return;
 
-    final stx = SavingsTransactionModel(
-      savingsGoalId: goal.id!,
-      amount: amount,
-      type: type,
-      date: DateTime.now(),
-      note: note,
+    final updatedPaid = (debt.paidAmount + paymentAmount).clamp(0.0, debt.amount);
+    final isNowPaid = updatedPaid >= debt.amount;
+
+    final updatedDebt = debt.copyWith(
+      paidAmount: updatedPaid,
+      isPaid: isNowPaid,
     );
+    await _dbHelper.updateDebt(updatedDebt, userId: uid);
 
-    await _dbHelper.insertSavingsTransaction(stx, goal, userId: uid);
-    _savingsGoals = await _dbHelper.getSavingsGoals(userId: uid);
-    await fetchTransactions();
-    notifyListeners();
-  }
+    if (account != null) {
+      final txType = debt.type == 'payable' ? 'expense' : 'income';
+      final txTitle = debt.type == 'payable'
+          ? 'Bayar Hutang: ${debt.personName}'
+          : 'Terima Piutang: ${debt.personName}';
 
-  Future<List<SavingsTransactionModel>> getSavingsTransactions(int goalId) async {
-    final uid = _userId;
-    if (uid == null) return [];
-    return await _dbHelper.getSavingsTransactions(goalId, userId: uid);
-  }
+      await _dbHelper.insertTransaction(
+        TransactionModel(
+          title: txTitle,
+          amount: paymentAmount,
+          type: txType,
+          categoryId: null,
+          categoryName: debt.type == 'payable' ? 'Bayar Hutang' : 'Terima Piutang',
+          accountId: account.id,
+          accountName: account.name,
+          date: DateTime.now(),
+          note: debt.title,
+        ),
+        userId: uid,
+      );
+      _accounts = await _dbHelper.getAccounts(userId: uid);
+      await fetchTransactions();
+    }
 
-  // REMINDERS
-  Future<void> toggleReminder(ReminderModel reminder) async {
-    final uid = _userId;
-    if (uid == null) return;
-    final updated = reminder.copyWith(isEnabled: !reminder.isEnabled);
-    await _dbHelper.updateReminder(updated, userId: uid);
-    _reminders = await _dbHelper.getReminders(userId: uid);
+    _debts = await _dbHelper.getDebts(userId: uid);
     notifyListeners();
   }
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/finance_provider.dart';
+import '../../providers/settings_provider.dart';
 import '../../utils/constants.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/date_format.dart';
@@ -34,9 +36,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primary,
-                ),
+            colorScheme: Theme.of(context).colorScheme.copyWith(primary: AppColors.primary),
           ),
           child: child!,
         );
@@ -48,25 +48,64 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     }
   }
 
+  Future<void> _confirmLogout(BuildContext context, AuthProvider auth) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar Akun'),
+        content: const Text('Apakah Anda yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.expense),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Keluar', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await auth.logout();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Consumer<FinanceProvider>(
-      builder: (context, finance, child) {
+    return Consumer3<FinanceProvider, AuthProvider, SettingsProvider>(
+      builder: (context, finance, auth, settings, child) {
         final transactions = finance.transactions;
+        final userName = auth.currentUser?.name ?? 'Pengguna';
+        final totalBalance = finance.getTotalAccountsBalance();
 
         final filteredTotalIncome = transactions
-            .where((tx) => tx.type == 'income' || tx.type == 'savings_withdraw')
+            .where((tx) => tx.type == 'income')
             .fold(0.0, (s, tx) => s + tx.amount);
 
         final filteredTotalExpense = transactions
-            .where((tx) => tx.type == 'expense' || tx.type == 'savings_deposit')
+            .where((tx) => tx.type == 'expense')
             .fold(0.0, (s, tx) => s + tx.amount);
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Riwayat Transaksi', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Transaksi', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
+                Text(
+                  'Halo, $userName • Saldo: ${CurrencyFormat.formatRupiah(totalBalance)}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
+                  ),
+                ),
+              ],
+            ),
             actions: [
               IconButton(
                 icon: Icon(
@@ -91,6 +130,14 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   finance.clearFilters();
                 },
               ),
+              IconButton(
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  color: AppColors.expense,
+                ),
+                tooltip: 'Keluar Akun',
+                onPressed: () => _confirmLogout(context, auth),
+              ),
             ],
           ),
           body: Column(
@@ -100,7 +147,6 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Column(
                   children: [
-                    // Search bar
                     Container(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(16),
@@ -116,7 +162,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         controller: _searchController,
                         onChanged: (val) => finance.setSearchQuery(val),
                         decoration: InputDecoration(
-                          hintText: 'Cari transaksi, kategori, atau catatan...',
+                          hintText: 'Cari transaksi, kategori, rekening...',
                           hintStyle: TextStyle(
                             fontSize: 13.5,
                             color: isDark ? Colors.white54 : AppColors.textSecondary,
@@ -153,16 +199,19 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     ),
                     const SizedBox(height: 10),
 
-                    // Type Filter Pills
+                    // Type + Account Filter Pills
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
                         children: [
                           _buildFilterChip(
                             label: 'Semua',
-                            selected: finance.transactionTypeFilter == 'all',
+                            selected: finance.transactionTypeFilter == 'all' && finance.selectedAccountFilter == null,
                             color: AppColors.primaryDark,
-                            onSelected: (_) => finance.setTransactionTypeFilter('all'),
+                            onSelected: (_) {
+                              finance.setTransactionTypeFilter('all');
+                              finance.setAccountFilter(null);
+                            },
                           ),
                           const SizedBox(width: 8),
                           _buildFilterChip(
@@ -178,19 +227,20 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                             color: AppColors.expense,
                             onSelected: (_) => finance.setTransactionTypeFilter('expense'),
                           ),
-                          const SizedBox(width: 8),
-                          _buildFilterChip(
-                            label: 'Tabungan',
-                            selected: finance.transactionTypeFilter == 'savings_deposit',
-                            color: AppColors.primary,
-                            onSelected: (_) => finance.setTransactionTypeFilter('savings_deposit'),
-                          ),
+                          ...finance.accounts.map((acc) => Padding(
+                                padding: const EdgeInsets.only(left: 8),
+                                child: _buildFilterChip(
+                                  label: acc.name,
+                                  selected: finance.selectedAccountFilter == acc.id,
+                                  color: AppColors.primary,
+                                  onSelected: (sel) => finance.setAccountFilter(sel ? acc.id : null),
+                                ),
+                              )),
                         ],
                       ),
                     ),
                     const SizedBox(height: 8),
 
-                    // Date range picker trigger
                     InkWell(
                       onTap: () => _pickDateRange(finance),
                       borderRadius: BorderRadius.circular(12),
@@ -256,20 +306,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                       children: [
                         Text(
                           '+${CurrencyFormat.formatCompact(filteredTotalIncome)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.income,
-                          ),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.income),
                         ),
                         const SizedBox(width: 12),
                         Text(
                           '-${CurrencyFormat.formatCompact(filteredTotalExpense)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.expense,
-                          ),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.expense),
                         ),
                       ],
                     ),
@@ -277,39 +319,44 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 ),
               ),
 
-              // Transaction List
               Expanded(
-                child: transactions.isEmpty
-                    ? EmptyState(
-                        title: 'Tidak Ada Transaksi',
-                        message: 'Tidak ditemukan transaksi yang sesuai dengan filter Anda.',
-                        buttonText: 'Tambah Transaksi Baru',
-                        onButtonPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (ctx) => const AddEditTransactionDialog(),
-                          );
-                        },
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-                        itemCount: transactions.length,
-                        itemBuilder: (context, index) {
-                          final tx = transactions[index];
-                          return TransactionItem(
-                            transaction: tx,
-                            onTap: () {
+                child: finance.isLoading
+                    ? const Center(child: CircularProgressIndicator(color: AppColors.primary))
+                    : transactions.isEmpty
+                        ? EmptyState(
+                            title: 'Belum Ada Transaksi',
+                            message: 'Catat pemasukan atau pengeluaran pertamamu di sini.',
+                            buttonText: 'Tambah Transaksi',
+                            onButtonPressed: () {
                               showDialog(
                                 context: context,
-                                builder: (ctx) => AddEditTransactionDialog(transaction: tx),
+                                builder: (ctx) => const AddEditTransactionDialog(),
                               );
                             },
-                            onDelete: () {
-                              finance.deleteTransaction(tx.id!);
-                            },
-                          );
-                        },
-                      ),
+                          )
+                        : RefreshIndicator(
+                            color: AppColors.primary,
+                            onRefresh: () => finance.loadAllData(),
+                            child: ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                              itemCount: transactions.length,
+                              itemBuilder: (context, index) {
+                                final tx = transactions[index];
+                                return TransactionItem(
+                                  transaction: tx,
+                                  onTap: () {
+                                    showDialog(
+                                      context: context,
+                                      builder: (ctx) => AddEditTransactionDialog(transaction: tx),
+                                    );
+                                  },
+                                  onDelete: () {
+                                    finance.deleteTransaction(tx.id!);
+                                  },
+                                );
+                              },
+                            ),
+                          ),
               ),
             ],
           ),
@@ -334,29 +381,26 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
     required String label,
     required bool selected,
     required Function(bool) onSelected,
-    Color color = AppColors.primary,
+    Color? color,
   }) {
+    final activeColor = color ?? AppColors.primary;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return FilterChip(
       label: Text(label),
       selected: selected,
       onSelected: onSelected,
       backgroundColor: isDark ? AppColors.darkCard : AppColors.lightCard,
-      selectedColor: isDark ? color.withOpacity(0.24) : AppColors.primaryLight,
-      checkmarkColor: color,
+      selectedColor: isDark ? activeColor.withOpacity(0.24) : AppColors.primaryLight,
+      checkmarkColor: activeColor,
       side: BorderSide(
-        color: selected ? color : (isDark ? Colors.white12 : AppColors.borderLight),
+        color: selected ? activeColor : (isDark ? Colors.white12 : AppColors.borderLight),
       ),
       labelStyle: TextStyle(
-        color: selected
-            ? (isDark ? Colors.white : color)
-            : (isDark ? Colors.white70 : AppColors.textSecondary),
+        color: selected ? (isDark ? Colors.white : activeColor) : (isDark ? Colors.white70 : AppColors.textSecondary),
         fontWeight: selected ? FontWeight.bold : FontWeight.w500,
         fontSize: 12,
       ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     );
   }
 }

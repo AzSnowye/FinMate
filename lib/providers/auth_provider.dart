@@ -105,13 +105,8 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> updateInitialBalance(double balance) async {
-    final user = _currentUser;
-    if (user?.id == null) return;
-
-    await _dbHelper.updateUserInitialBalance(user!.id!, balance);
-    _currentUser = user.copyWith(initialBalance: balance);
-    notifyListeners();
+  Future<List<UserModel>> getRegisteredUsers() async {
+    return await _dbHelper.getAllUsers();
   }
 
   Future<void> logout() async {

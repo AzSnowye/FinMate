@@ -1,52 +1,50 @@
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:fl_chart/fl_chart.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:csv/csv.dart';
 import 'dart:io';
+import 'package:csv/csv.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 import '../../providers/finance_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../utils/constants.dart';
 import '../../utils/currency_format.dart';
 import '../../utils/date_format.dart';
 
-class StatisticsScreen extends StatefulWidget {
-  const StatisticsScreen({super.key});
+class RecapScreen extends StatefulWidget {
+  const RecapScreen({super.key});
 
   @override
-  State<StatisticsScreen> createState() => _StatisticsScreenState();
+  State<RecapScreen> createState() => _RecapScreenState();
 }
 
-class _StatisticsScreenState extends State<StatisticsScreen> {
+class _RecapScreenState extends State<RecapScreen> {
   String _selectedTimeframe = 'monthly'; // 'daily', 'weekly', 'monthly', 'all'
 
   Future<void> _exportCSV(FinanceProvider finance) async {
     try {
-      List<List<dynamic>> rows = [];
-      rows.add(['ID', 'Judul', 'Nominal', 'Tipe', 'Kategori', 'Tanggal', 'Catatan']);
+      final List<List<dynamic>> rows = [
+        ['ID', 'Judul', 'Nominal', 'Tipe', 'Kategori', 'Rekening', 'Tanggal', 'Catatan'],
+        ...finance.transactions.map((tx) => [
+              tx.id,
+              tx.title,
+              tx.amount,
+              tx.type,
+              tx.categoryName,
+              tx.accountName,
+              tx.date.toIso8601String(),
+              tx.note,
+            ]),
+      ];
 
-      for (var tx in finance.transactions) {
-        rows.add([
-          tx.id,
-          tx.title,
-          tx.amount,
-          tx.type,
-          tx.categoryName,
-          tx.date.toIso8601String(),
-          tx.note,
-        ]);
-      }
-
-      String csvData = const ListToCsvConverter().convert(rows);
+      final csvData = const ListToCsvConverter().convert(rows);
       final directory = await getApplicationDocumentsDirectory();
-      final path = '${directory.path}/laporan_keuangan_${DateTime.now().millisecondsSinceEpoch}.csv';
-      final file = File(path);
-      await file.writeAsString(csvData);
+      final path = '${directory.path}/rekap_finmate_${DateTime.now().millisecondsSinceEpoch}.csv';
+      await File(path).writeAsString(csvData);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Laporan CSV berhasil diekspor ke:\n$path'),
+            content: Text('Rekap CSV berhasil diekspor ke:\n$path'),
             backgroundColor: AppColors.primaryDark,
             duration: const Duration(seconds: 4),
           ),
@@ -55,7 +53,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal mengekspor laporan: $e')),
+          SnackBar(content: Text('Gagal mengekspor rekap: $e')),
         );
       }
     }
@@ -71,9 +69,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
           currentMonthOnly: _selectedTimeframe == 'monthly',
         );
 
+        final totalBalance = finance.getTotalAccountsBalance();
         final totalIncome = finance.getTotalIncome(thisMonthOnly: _selectedTimeframe == 'monthly');
         final totalExpense = finance.getTotalExpense(thisMonthOnly: _selectedTimeframe == 'monthly');
         final netSurplus = totalIncome - totalExpense;
+        final totalPayable = finance.getTotalPayableRemaining();
+        final totalReceivable = finance.getTotalReceivableRemaining();
 
         final dailyData = finance.getDailyComparisonData(days: 7);
 
@@ -88,7 +89,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Analisis & Laporan', style: TextStyle(fontWeight: FontWeight.bold)),
+            title: const Text('Rekap Keuangan', style: TextStyle(fontWeight: FontWeight.bold)),
             actions: [
               IconButton(
                 icon: Icon(
@@ -124,9 +125,58 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 16),
 
-                // Financial Overview Cards (Income & Expense)
+                // Total Saldo Rekening Banner
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    gradient: AppColors.primaryGradient,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryDark.withOpacity(0.24),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Total Saldo Rekening',
+                            style: TextStyle(color: Colors.white70, fontSize: 12),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            CurrencyFormat.formatRupiah(totalBalance),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.18),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Income & Expense Overview Cards
                 Row(
                   children: [
                     Expanded(
@@ -211,7 +261,35 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 12),
+
+                // Hutang & Piutang Ringkas
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Sisa Hutang Saya',
+                        amount: totalPayable,
+                        color: AppColors.expense,
+                        badgeBg: AppColors.expenseLight,
+                        icon: Icons.call_made_rounded,
+                        isDark: isDark,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _buildMetricCard(
+                        title: 'Sisa Piutang',
+                        amount: totalReceivable,
+                        color: AppColors.primaryDark,
+                        badgeBg: AppColors.primaryLight,
+                        icon: Icons.call_received_rounded,
+                        isDark: isDark,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
 
                 // Top Category Highlight
                 Container(
@@ -274,7 +352,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 ),
                 const SizedBox(height: 22),
 
-                // Pie Chart Breakdown per Category
                 Text(
                   'Distribusi Pengeluaran Kategori',
                   style: TextStyle(
@@ -287,7 +364,6 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                 _buildPieChartCard(expenseMap, isDark),
                 const SizedBox(height: 22),
 
-                // Bar Chart Income vs Expense
                 Text(
                   'Perbandingan 7 Hari Terakhir',
                   style: TextStyle(
@@ -333,9 +409,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             style: TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 12,
-              color: isSelected
-                  ? Colors.white
-                  : (isDark ? Colors.white70 : AppColors.primaryDark),
+              color: isSelected ? Colors.white : (isDark ? Colors.white70 : AppColors.primaryDark),
             ),
           ),
         ),
@@ -352,7 +426,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
     required bool isDark,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
         borderRadius: BorderRadius.circular(18),
@@ -397,7 +471,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
             child: Text(
               CurrencyFormat.formatRupiah(amount),
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15.5,
                 fontWeight: FontWeight.w800,
                 color: color,
               ),
@@ -482,18 +556,12 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                   Expanded(
                     child: Text(
                       entry.key,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? Colors.white : AppColors.textPrimary,
-                      ),
+                      style: TextStyle(fontSize: 13, color: isDark ? Colors.white : AppColors.textPrimary),
                     ),
                   ),
                   Text(
                     '${pct.toStringAsFixed(1)}% ',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark ? Colors.white54 : AppColors.textSecondary,
-                    ),
+                    style: TextStyle(fontSize: 12, color: isDark ? Colors.white54 : AppColors.textSecondary),
                   ),
                   Text(
                     CurrencyFormat.formatRupiah(entry.value),
@@ -562,10 +630,7 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(
                         AppDateFormat.formatDayMonth(dt).split(',').first,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          color: isDark ? Colors.white60 : AppColors.textSecondary,
-                        ),
+                        style: TextStyle(fontSize: 10.5, color: isDark ? Colors.white60 : AppColors.textSecondary),
                       ),
                     );
                   }

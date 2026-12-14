@@ -7,7 +7,6 @@ import '../../utils/constants.dart';
 import '../../utils/currency_format.dart';
 import '../../widgets/custom_text_field.dart';
 import '../transactions/manage_categories_screen.dart';
-import 'reminders_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -45,40 +44,6 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _editInitialBalance(BuildContext context, AuthProvider auth) {
-    final controller = TextEditingController(
-      text: CurrencyFormat.formatRupiah(auth.currentUser?.initialBalance ?? 0.0, showSymbol: false),
-    );
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Atur Saldo Awal'),
-        content: CustomTextField(
-          controller: controller,
-          label: 'Saldo Awal (Rp)',
-          prefixIcon: Icons.account_balance_wallet_outlined,
-          keyboardType: TextInputType.number,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            onPressed: () {
-              final bal = CurrencyFormat.parseDouble(controller.text);
-              auth.updateInitialBalance(bal);
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Simpan', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _confirmLogout(BuildContext context, AuthProvider auth) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -100,6 +65,9 @@ class SettingsScreen extends StatelessWidget {
     );
 
     if (confirm == true) {
+      if (context.mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
       await auth.logout();
     }
   }
@@ -115,7 +83,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _sectionCard(BuildContext context, bool isDark, Widget child) {
+  Widget _sectionCard(bool isDark, Widget child) {
     return Container(
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkCard : AppColors.lightCard,
@@ -147,16 +115,25 @@ class SettingsScreen extends StatelessWidget {
         final user = auth.currentUser;
         final userName = user?.name ?? 'Pengguna';
         final userEmail = user?.email ?? 'FinMate • Manajemen Keuangan';
-        final initialBalance = user?.initialBalance ?? 0.0;
 
         return Scaffold(
           appBar: AppBar(
             title: const Text('Profil & Pengaturan', style: TextStyle(fontWeight: FontWeight.bold)),
+            actions: [
+              TextButton.icon(
+                onPressed: () => _confirmLogout(context, auth),
+                icon: const Icon(Icons.logout_rounded, size: 18, color: AppColors.expense),
+                label: const Text(
+                  'Keluar',
+                  style: TextStyle(color: AppColors.expense, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
           ),
           body: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // User profile header card with Emerald accent
+              // User profile header card
               Container(
                 decoration: BoxDecoration(
                   gradient: isDark ? null : AppColors.primaryGradient,
@@ -193,10 +170,10 @@ class SettingsScreen extends StatelessWidget {
                           children: [
                             Text(
                               userName,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.white,
+                                color: Colors.white,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -239,50 +216,28 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               _sectionCard(
-                context,
                 isDark,
                 Column(
                   children: [
-                    ListTile(
-                      leading: _leadingBadge(
-                        Icons.account_balance_wallet_rounded,
-                        AppColors.primaryDark,
-                        AppColors.primaryLight,
+                    SwitchListTile(
+                      secondary: _leadingBadge(
+                        Icons.pin_outlined,
+                        AppColors.primary,
+                        AppColors.primarySoft,
                         isDark,
                       ),
-                      title: const Text('Saldo Awal', style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text(CurrencyFormat.formatRupiah(initialBalance)),
-                      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-                      onTap: () => _editInitialBalance(context, auth),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: _leadingBadge(
-                        Icons.dark_mode_rounded,
-                        AppColors.primaryDark,
-                        AppColors.primaryLight,
-                        isDark,
+                      title: const Text(
+                        'Tampilkan Angka Desimal',
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
-                      title: const Text('Tema Tampilan', style: TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: Text(
-                        settings.themeMode == ThemeMode.light
-                            ? 'Mode Terang'
-                            : settings.themeMode == ThemeMode.dark
-                                ? 'Mode Gelap'
-                                : 'Mengikuti Sistem',
+                        settings.showDecimals
+                            ? 'Contoh: ${CurrencyFormat.formatRupiah(10000, includeDecimals: true)}'
+                            : 'Contoh: ${CurrencyFormat.formatRupiah(10000, includeDecimals: false)}',
+                        style: const TextStyle(fontSize: 12),
                       ),
-                      trailing: DropdownButton<ThemeMode>(
-                        value: settings.themeMode,
-                        underline: const SizedBox(),
-                        items: const [
-                          DropdownMenuItem(value: ThemeMode.system, child: Text('Sistem')),
-                          DropdownMenuItem(value: ThemeMode.light, child: Text('Terang')),
-                          DropdownMenuItem(value: ThemeMode.dark, child: Text('Gelap')),
-                        ],
-                        onChanged: (mode) {
-                          if (mode != null) settings.setThemeMode(mode);
-                        },
-                      ),
+                      value: settings.showDecimals,
+                      onChanged: (val) => settings.setShowDecimals(val),
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -293,28 +248,11 @@ class SettingsScreen extends StatelessWidget {
                         isDark,
                       ),
                       title: const Text('Kelola Kategori', style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: const Text('Tambah, edit, atau hapus kategori'),
+                      subtitle: const Text('Tambah, edit, atau hapus kategori transaksi'),
                       trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const ManageCategoriesScreen()),
-                        );
-                      },
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: _leadingBadge(
-                        Icons.notifications_rounded,
-                        AppColors.primaryDark,
-                        AppColors.primaryLight,
-                        isDark,
-                      ),
-                      title: const Text('Pengingat & Notifikasi', style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: const Text('Atur jadwal pengingat keuangan'),
-                      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const RemindersScreen()),
                         );
                       },
                     ),
@@ -334,7 +272,6 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               _sectionCard(
-                context,
                 isDark,
                 Column(
                   children: [
@@ -346,14 +283,14 @@ class SettingsScreen extends StatelessWidget {
                         isDark,
                       ),
                       title: const Text('Isi Data Contoh Demo', style: TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: const Text('Menambahkan transaksi, anggaran, & tabungan contoh'),
+                      subtitle: const Text('Menambahkan transaksi, rekening, & hutang contoh'),
                       onTap: () async {
                         final confirm = await showDialog<bool>(
                           context: context,
                           builder: (ctx) => AlertDialog(
                             title: const Text('Isi Data Demo'),
                             content: const Text(
-                              'Data transaksi yang ada akan digantikan dengan data contoh demo. Lanjutkan?',
+                              'Data yang ada akan digantikan dengan data contoh demo. Lanjutkan?',
                             ),
                             actions: [
                               TextButton(
@@ -394,7 +331,7 @@ class SettingsScreen extends StatelessWidget {
                         'Hapus Seluruh Data',
                         style: TextStyle(color: AppColors.expense, fontWeight: FontWeight.w600),
                       ),
-                      subtitle: const Text('Mereset semua transaksi, anggaran, dan tabungan'),
+                      subtitle: const Text('Mereset semua transaksi, rekening, dan hutang'),
                       onTap: () async {
                         final confirm = await showDialog<bool>(
                           context: context,
@@ -443,21 +380,40 @@ class SettingsScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               _sectionCard(
-                context,
                 isDark,
-                ListTile(
-                  leading: _leadingBadge(
-                    Icons.logout_rounded,
-                    AppColors.expense,
-                    AppColors.expenseLight,
-                    isDark,
-                  ),
-                  title: const Text(
-                    'Keluar Akun',
-                    style: TextStyle(color: AppColors.expense, fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text('Kembali ke halaman login'),
-                  onTap: () => _confirmLogout(context, auth),
+                Column(
+                  children: [
+                    ListTile(
+                      leading: _leadingBadge(
+                        Icons.switch_account_rounded,
+                        AppColors.primaryDark,
+                        AppColors.primaryLight,
+                        isDark,
+                      ),
+                      title: const Text(
+                        'Masuk Akun Lain',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text('Keluar dari akun ini dan masuk ke akun lain'),
+                      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+                      onTap: () => _confirmLogout(context, auth),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: _leadingBadge(
+                        Icons.logout_rounded,
+                        AppColors.expense,
+                        AppColors.expenseLight,
+                        isDark,
+                      ),
+                      title: const Text(
+                        'Keluar Akun',
+                        style: TextStyle(color: AppColors.expense, fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: const Text('Hapus sesi saat ini dan kembali ke halaman masuk'),
+                      onTap: () => _confirmLogout(context, auth),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import '../utils/constants.dart';
-import 'dashboard/dashboard_screen.dart';
-import 'transactions/transactions_screen.dart';
-import 'budgets/budgets_screen.dart';
-import 'statistics/statistics_screen.dart';
+import 'accounts/accounts_screen.dart';
+import 'debts/debts_screen.dart';
+import 'recap/recap_screen.dart';
 import 'settings/settings_screen.dart';
+import 'transactions/transactions_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -26,12 +26,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final pages = [
-      DashboardScreen(onNavigateToTab: _navigateToTab),
-      const TransactionsScreen(),
-      const BudgetsScreen(),
-      const StatisticsScreen(),
-      const SettingsScreen(),
+    const pages = [
+      TransactionsScreen(),
+      AccountsScreen(),
+      RecapScreen(),
+      DebtsScreen(),
+      SettingsScreen(),
     ];
 
     return Scaffold(
@@ -96,24 +96,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               elevation: 0,
               destinations: const [
                 NavigationDestination(
-                  icon: Icon(Icons.dashboard_outlined),
-                  selectedIcon: Icon(Icons.dashboard_rounded),
-                  label: 'Home',
-                ),
-                NavigationDestination(
                   icon: Icon(Icons.receipt_long_outlined),
                   selectedIcon: Icon(Icons.receipt_long_rounded),
                   label: 'Transaksi',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.account_balance_wallet_outlined),
-                  selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-                  label: 'Anggaran',
+                  icon: Icon(Icons.account_balance_outlined),
+                  selectedIcon: Icon(Icons.account_balance_rounded),
+                  label: 'Rekening',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.pie_chart_outline_rounded),
                   selectedIcon: Icon(Icons.pie_chart_rounded),
-                  label: 'Statistik',
+                  label: 'Rekap',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.request_quote_outlined),
+                  selectedIcon: Icon(Icons.request_quote_rounded),
+                  label: 'Hutang',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.person_outline_rounded),

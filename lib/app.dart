@@ -6,6 +6,7 @@ import 'providers/finance_provider.dart';
 import 'providers/settings_provider.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/main_navigation_screen.dart';
+import 'screens/onboarding/onboarding_screen.dart';
 import 'utils/constants.dart';
 
 class PersonalFinanceApp extends StatelessWidget {
@@ -33,14 +34,7 @@ class PersonalFinanceApp extends StatelessWidget {
           return MaterialApp(
             title: 'FinMate',
             debugShowCheckedModeBanner: false,
-            themeMode: settings.themeMode,
-
-            // Modern Green Fintech Light Theme
             theme: _buildLightTheme(),
-
-            // Modern Green Fintech Dark Theme
-            darkTheme: _buildDarkTheme(),
-
             localizationsDelegates: const [
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
@@ -48,10 +42,8 @@ class PersonalFinanceApp extends StatelessWidget {
             ],
             supportedLocales: const [
               Locale('id', 'ID'),
-              Locale('en', 'US'),
             ],
-
-            home: _buildAuthGate(auth),
+            home: _buildAuthGate(settings, auth),
           );
         },
       ),
@@ -162,73 +154,16 @@ class PersonalFinanceApp extends StatelessWidget {
     );
   }
 
-  ThemeData _buildDarkTheme() {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.dark,
-      primary: AppColors.primary,
-      onPrimary: Colors.white,
-      primaryContainer: AppColors.primaryDark,
-      onPrimaryContainer: AppColors.primaryLight,
-      secondary: AppColors.primaryLight,
-      surface: AppColors.darkCard,
-      error: AppColors.expense,
-    );
-
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.darkBackground,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.darkBackground,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: false,
-      ),
-      cardTheme: CardThemeData(
-        elevation: 0,
-        color: AppColors.darkCard,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-          side: BorderSide(color: Colors.white.withOpacity(0.08)),
-        ),
-      ),
-      dialogTheme: DialogThemeData(
-        backgroundColor: AppColors.darkCard,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAuthGate(AuthProvider auth) {
-    if (auth.isInitializing) {
+  Widget _buildAuthGate(SettingsProvider settings, AuthProvider auth) {
+    if (!settings.isInitialized || auth.isInitializing) {
       return const Scaffold(
         body: Center(
           child: CircularProgressIndicator(color: AppColors.primary),
         ),
       );
+    }
+    if (!settings.hasSeenOnboarding) {
+      return const OnboardingScreen();
     }
     if (auth.isAuthenticated) {
       return const MainNavigationScreen();

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../models/transaction_model.dart';
+import '../../models/account_model.dart';
 import '../../models/category_model.dart';
+import '../../models/transaction_model.dart';
 import '../../providers/finance_provider.dart';
 import '../../utils/constants.dart';
 import '../../utils/currency_format.dart';
@@ -31,6 +32,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
 
   late String _selectedType;
   CategoryModel? _selectedCategory;
+  AccountModel? _selectedAccount;
   late DateTime _selectedDate;
 
   @override
@@ -44,13 +46,14 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
 
     _titleController = TextEditingController(text: tx?.title ?? '');
     _amountController = TextEditingController(
-      text: tx != null ? CurrencyFormat.formatRupiah(tx.amount, showSymbol: false) : '',
+      text: tx != null ? CurrencyFormat.formatInput(tx.amount) : '',
     );
     _noteController = TextEditingController(text: tx?.note ?? '');
     _selectedDate = tx?.date ?? DateTime.now();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initCategory();
+      _initAccount();
     });
   }
 
@@ -59,7 +62,11 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
     final list = finance.categories.where((c) => c.type == _selectedType).toList();
 
     if (widget.transaction != null) {
-      final match = list.where((c) => c.id == widget.transaction!.categoryId || c.name.toLowerCase() == widget.transaction!.categoryName.toLowerCase()).toList();
+      final match = list
+          .where((c) =>
+              c.id == widget.transaction!.categoryId ||
+              c.name.toLowerCase() == widget.transaction!.categoryName.toLowerCase())
+          .toList();
       if (match.isNotEmpty) {
         setState(() => _selectedCategory = match.first);
       } else if (list.isNotEmpty) {
@@ -67,6 +74,19 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
       }
     } else if (list.isNotEmpty) {
       setState(() => _selectedCategory = list.first);
+    }
+  }
+
+  void _initAccount() {
+    final finance = Provider.of<FinanceProvider>(context, listen: false);
+    final accounts = finance.accounts;
+    if (accounts.isEmpty) return;
+
+    if (widget.transaction != null && widget.transaction!.accountId != null) {
+      final match = accounts.where((a) => a.id == widget.transaction!.accountId).toList();
+      setState(() => _selectedAccount = match.isNotEmpty ? match.first : accounts.first);
+    } else {
+      setState(() => _selectedAccount = accounts.first);
     }
   }
 
@@ -87,9 +107,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: Theme.of(context).colorScheme.copyWith(
-                  primary: AppColors.primary,
-                ),
+            colorScheme: Theme.of(context).colorScheme.copyWith(primary: AppColors.primary),
           ),
           child: child!,
         );
@@ -121,6 +139,12 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
       );
       return;
     }
+    if (_selectedAccount == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Silakan pilih rekening terlebih dahulu!')),
+      );
+      return;
+    }
 
     final amount = CurrencyFormat.parseDouble(_amountController.text);
     if (amount <= 0) {
@@ -139,6 +163,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
       type: _selectedType,
       categoryId: _selectedCategory!.id,
       categoryName: _selectedCategory!.name,
+      accountId: _selectedAccount!.id,
+      accountName: _selectedAccount!.name,
       date: _selectedDate,
       note: _noteController.text.trim(),
     );
@@ -156,6 +182,8 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
   Widget build(BuildContext context) {
     final finance = Provider.of<FinanceProvider>(context);
     final availableCategories = finance.categories.where((c) => c.type == _selectedType).toList();
+    final availableAccounts = finance.accounts;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -174,10 +202,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                     Expanded(
                       child: Text(
                         widget.transaction == null ? 'Tambah Transaksi' : 'Edit Transaksi',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                       ),
                     ),
                     IconButton(
@@ -187,18 +212,15 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   ],
                 ),
                 const SizedBox(height: 12),
+
                 // Toggle Income / Expense
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).brightness == Brightness.dark
-                        ? AppColors.darkBackground
-                        : AppColors.primarySoft,
+                    color: isDark ? AppColors.darkBackground : AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? Colors.white12
-                          : AppColors.primaryLight,
+                      color: isDark ? Colors.white12 : AppColors.primaryLight,
                     ),
                   ),
                   child: Row(
@@ -225,9 +247,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                                 fontWeight: FontWeight.bold,
                                 color: _selectedType == 'expense'
                                     ? Colors.white
-                                    : (Theme.of(context).brightness == Brightness.dark
-                                        ? Colors.white70
-                                        : AppColors.textPrimary),
+                                    : (isDark ? Colors.white70 : AppColors.textPrimary),
                               ),
                             ),
                           ),
@@ -255,9 +275,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                                 fontWeight: FontWeight.bold,
                                 color: _selectedType == 'income'
                                     ? Colors.white
-                                    : (Theme.of(context).brightness == Brightness.dark
-                                        ? Colors.white70
-                                        : AppColors.textPrimary),
+                                    : (isDark ? Colors.white70 : AppColors.textPrimary),
                               ),
                             ),
                           ),
@@ -267,35 +285,89 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   ),
                 ),
                 const SizedBox(height: 16),
+
                 CustomTextField(
                   controller: _titleController,
                   label: 'Nama Transaksi',
-                  hint: 'contoh: Nasi Goreng, Gaji, dll.',
+                  hint: 'contoh: Makan Siang, Gaji, dll.',
                   prefixIcon: Icons.edit_note,
                   validator: (val) => (val == null || val.trim().isEmpty) ? 'Judul wajib diisi' : null,
                 ),
                 const SizedBox(height: 14),
+
                 CustomTextField(
                   controller: _amountController,
                   label: 'Nominal (Rp)',
                   hint: '0',
                   prefixIcon: Icons.attach_money,
-                  keyboardType: TextInputType.number,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: [CurrencyTextFieldFormatter()],
                   validator: (val) => (val == null || val.trim().isEmpty) ? 'Nominal wajib diisi' : null,
                 ),
                 const SizedBox(height: 14),
+
+                // Account (Rekening) Dropdown
+                DropdownButtonFormField<AccountModel>(
+                  value: availableAccounts.contains(_selectedAccount) ? _selectedAccount : null,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: 'Rekening',
+                    prefixIcon: const Icon(Icons.account_balance_rounded, color: AppColors.primary),
+                    filled: true,
+                    fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: isDark ? Colors.white12 : AppColors.borderLight),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: isDark ? Colors.white12 : AppColors.borderLight),
+                    ),
+                  ),
+                  items: availableAccounts.map((acc) {
+                    return DropdownMenuItem<AccountModel>(
+                      value: acc,
+                      child: Row(
+                        children: [
+                          Icon(
+                            IconData(acc.iconCode, fontFamily: 'MaterialIcons'),
+                            color: Color(acc.colorValue),
+                            size: 18,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '${acc.name} (${CurrencyFormat.formatCompact(acc.balance)})',
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (val) => setState(() => _selectedAccount = val),
+                ),
+                const SizedBox(height: 14),
+
                 // Category Dropdown
                 DropdownButtonFormField<CategoryModel>(
                   value: availableCategories.contains(_selectedCategory) ? _selectedCategory : null,
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: 'Kategori',
-                    prefixIcon: const Icon(Icons.category, color: AppColors.primary),
+                    prefixIcon: const Icon(Icons.category_rounded, color: AppColors.primary),
                     filled: true,
+                    fillColor: isDark ? AppColors.darkCard : AppColors.lightCard,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: BorderSide.none,
+                      borderSide: BorderSide(color: isDark ? Colors.white12 : AppColors.borderLight),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: isDark ? Colors.white12 : AppColors.borderLight),
                     ),
                   ),
                   items: availableCategories.map((cat) {
@@ -320,12 +392,10 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                       ),
                     );
                   }).toList(),
-                  onChanged: (val) {
-                    setState(() => _selectedCategory = val);
-                  },
+                  onChanged: (val) => setState(() => _selectedCategory = val),
                 ),
                 const SizedBox(height: 14),
-                // Date picker trigger
+
                 InkWell(
                   onTap: _pickDate,
                   borderRadius: BorderRadius.circular(14),
@@ -342,6 +412,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   ),
                 ),
                 const SizedBox(height: 14),
+
                 CustomTextField(
                   controller: _noteController,
                   label: 'Catatan Opsional',
@@ -350,14 +421,13 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                   maxLines: 2,
                 ),
                 const SizedBox(height: 20),
+
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _selectedType == 'income' ? AppColors.income : AppColors.expense,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   onPressed: _save,
                   child: Text(

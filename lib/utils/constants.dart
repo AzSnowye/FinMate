@@ -68,7 +68,6 @@ class AppIcons {
     Icons.savings,
   ];
 
-  // Green-first cohesive fintech palette (no purple/blue dominance)
   static const List<Color> availableColors = [
     Color(0xFF10B981), // Emerald Green
     Color(0xFF047857), // Dark Green
