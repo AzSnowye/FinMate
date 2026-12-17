@@ -45,6 +45,7 @@ class _DebtsScreenState extends State<DebtsScreen> with SingleTickerProviderStat
         final receivables = finance.debts.where((d) => d.type == 'receivable').toList();
         final totalPayable = finance.getTotalPayableRemaining();
         final totalReceivable = finance.getTotalReceivableRemaining();
+        final activeList = _tabController.index == 0 ? payables : receivables;
 
         return Scaffold(
           appBar: AppBar(
@@ -102,22 +103,24 @@ class _DebtsScreenState extends State<DebtsScreen> with SingleTickerProviderStat
               ),
             ],
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
-            onPressed: () {
-              final type = _tabController.index == 0 ? 'payable' : 'receivable';
-              showDialog(
-                context: context,
-                builder: (ctx) => AddEditDebtDialog(initialType: type),
-              );
-            },
-            icon: const Icon(Icons.add_rounded),
-            label: Text(
-              _tabController.index == 0 ? 'Catat Hutang' : 'Catat Piutang',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
+          floatingActionButton: activeList.isEmpty
+              ? null
+              : FloatingActionButton.extended(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  onPressed: () {
+                    final type = _tabController.index == 0 ? 'payable' : 'receivable';
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => AddEditDebtDialog(initialType: type),
+                    );
+                  },
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(
+                    _tabController.index == 0 ? 'Catat Hutang' : 'Catat Piutang',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
         );
       },
     );
@@ -268,7 +271,7 @@ class _DebtsScreenState extends State<DebtsScreen> with SingleTickerProviderStat
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        debt.isPaid ? 'Lunas ✓' : '$pct%',
+                        debt.isPaid ? 'Lunas' : '$pct%',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.bold,

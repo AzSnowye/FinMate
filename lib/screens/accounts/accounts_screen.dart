@@ -188,7 +188,10 @@ class AccountsScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Icon(
-                            IconData(acc.iconCode, fontFamily: 'MaterialIcons'),
+                            AppIcons.fromCodePoint(
+                              acc.iconCode,
+                              fallback: Icons.account_balance_rounded,
+                            ),
                             color: isDark ? AppColors.primaryLight : AppColors.primaryDark,
                             size: 22,
                           ),

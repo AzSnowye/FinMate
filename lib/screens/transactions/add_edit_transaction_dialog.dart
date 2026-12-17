@@ -331,7 +331,10 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                       child: Row(
                         children: [
                           Icon(
-                            IconData(acc.iconCode, fontFamily: 'MaterialIcons'),
+                            AppIcons.fromCodePoint(
+                              acc.iconCode,
+                              fallback: Icons.account_balance_rounded,
+                            ),
                             color: Color(acc.colorValue),
                             size: 18,
                           ),
@@ -376,7 +379,7 @@ class _AddEditTransactionDialogState extends State<AddEditTransactionDialog> {
                       child: Row(
                         children: [
                           Icon(
-                            IconData(cat.iconCode, fontFamily: 'MaterialIcons'),
+                            AppIcons.fromCodePoint(cat.iconCode),
                             color: Color(cat.colorValue),
                             size: 18,
                           ),

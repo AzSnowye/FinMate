@@ -26,7 +26,7 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 6,
+      version: 7,
       onConfigure: _onConfigure,
       onCreate: _createDB,
       onUpgrade: _onUpgrade,
@@ -123,7 +123,6 @@ class DatabaseHelper {
           email TEXT NOT NULL UNIQUE,
           password_hash TEXT NOT NULL,
           salt TEXT NOT NULL,
-          initial_balance REAL NOT NULL DEFAULT 0.0,
           created_at TEXT NOT NULL
         )
       ''');
@@ -177,7 +176,7 @@ class DatabaseHelper {
         await db.execute('ALTER TABLE transactions ADD COLUMN account_id INTEGER');
       }
       if (!txCols.any((c) => c['name'] == 'account_name')) {
-        await db.execute("ALTER TABLE transactions ADD COLUMN account_name TEXT NOT NULL DEFAULT 'Tunai'");
+        await db.execute("ALTER TABLE transactions ADD COLUMN account_name TEXT NOT NULL DEFAULT 'UANG TUNAI'");
       }
 
       final users = await db.query('users');
@@ -205,6 +204,14 @@ class DatabaseHelper {
         final uid = u['id'] as int;
         await _seedDefaultAccounts(db, uid, onlyMissing: true);
       }
+    }
+
+    if (oldVersion < 7) {
+      // Hapus seluruh tabel lama yang sudah tidak dipakai setelah penyederhanaan aplikasi
+      await db.execute('DROP TABLE IF EXISTS savings_transactions');
+      await db.execute('DROP TABLE IF EXISTS savings_goals');
+      await db.execute('DROP TABLE IF EXISTS budgets');
+      await db.execute('DROP TABLE IF EXISTS reminders');
     }
   }
 

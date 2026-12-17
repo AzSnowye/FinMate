@@ -229,7 +229,7 @@ class _RecapScreenState extends State<RecapScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              netSurplus >= 0 ? 'Surplus Keuangan 👍' : 'Defisit Keuangan ⚠️',
+                              netSurplus >= 0 ? 'Surplus Keuangan' : 'Defisit Keuangan',
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.bold,

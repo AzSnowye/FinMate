@@ -68,6 +68,24 @@ class AppIcons {
     Icons.savings,
   ];
 
+  static const List<IconData> _accountIcons = [
+    Icons.payments_rounded,
+    Icons.account_balance_rounded,
+    Icons.account_balance_wallet_rounded,
+  ];
+
+  /// Resolve a stored icon codePoint using constant [Icons] instances so
+  /// Flutter release builds can tree-shake MaterialIcons cleanly.
+  static IconData fromCodePoint(int codePoint, {IconData fallback = Icons.category_rounded}) {
+    for (final icon in availableIcons) {
+      if (icon.codePoint == codePoint) return icon;
+    }
+    for (final icon in _accountIcons) {
+      if (icon.codePoint == codePoint) return icon;
+    }
+    return fallback;
+  }
+
   static const List<Color> availableColors = [
     Color(0xFF10B981), // Emerald Green
     Color(0xFF047857), // Dark Green

@@ -30,7 +30,7 @@ class _ManageCategoriesScreenState extends State<ManageCategoriesScreen> with Si
   void _showAddEditCategoryDialog([CategoryModel? category]) {
     final nameController = TextEditingController(text: category?.name ?? '');
     IconData selectedIcon = category != null
-        ? IconData(category.iconCode, fontFamily: 'MaterialIcons')
+        ? AppIcons.fromCodePoint(category.iconCode)
         : AppIcons.availableIcons.first;
     Color selectedColor = category != null
         ? Color(category.colorValue)
@@ -234,7 +234,7 @@ class _ManageCategoriesScreenState extends State<ManageCategoriesScreen> with Si
             leading: CircleAvatar(
               backgroundColor: Color(cat.colorValue).withOpacity(0.15),
               child: Icon(
-                IconData(cat.iconCode, fontFamily: 'MaterialIcons'),
+                AppIcons.fromCodePoint(cat.iconCode),
                 color: Color(cat.colorValue),
                 size: 20,
               ),
